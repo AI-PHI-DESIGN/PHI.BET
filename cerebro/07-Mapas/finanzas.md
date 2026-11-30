@@ -11,3 +11,4 @@ Mapa principal: [[INDICE]]
 
 - [[ahorrar-dinero-este-ano]]
 Metas relacionadas: [[metas]]
+- [[inversiones]]
