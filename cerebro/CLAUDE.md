@@ -12,6 +12,7 @@ Bóveda Markdown personal (compatible con Obsidian). Al trabajar aquí:
 | `04-Personas/` | Una nota por contacto. |
 | `05-Metas/` | Objetivos con estado y próximos pasos. |
 | `06-Recetas-Proyectos/` | Cómo se hizo cada proyecto, paso a paso, para repetirlo igual. |
+| `07-Mapas/` | Notas centrales (hubs) que agrupan temas; son las "estrellas" del grafo. |
 | `99-Plantillas/` | Plantillas. No editar sin pedirlo. |
 
 ## Reglas
@@ -21,3 +22,4 @@ Bóveda Markdown personal (compatible con Obsidian). Al trabajar aquí:
 4. Si no sabes dónde va algo → `00-Inbox/`.
 5. Al terminar cualquier proyecto con el usuario, crea/actualiza su receta en `06-Recetas-Proyectos/` con la plantilla `receta-proyecto`.
 6. Actualiza `INDICE.md` al crear notas nuevas.
+7. Toda nota nueva debe enlazar al menos a un mapa de `07-Mapas/` (y el mapa a ella). Así crece el grafo de Obsidian. Crea mapas nuevos cuando aparezca un tema recurrente.
