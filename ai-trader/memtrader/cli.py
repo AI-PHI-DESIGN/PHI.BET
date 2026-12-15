@@ -142,34 +142,44 @@ def cmd_scan(agent, store, args) -> None:
 
 
 def cmd_review(agent, store, args) -> None:
-    """Cierra en papel las posiciones abiertas hace más de --hold-hours con el precio real actual."""
+    """Toma una marca de precio real de cada observación/posición abierta y aplica las reglas de salida
+    (stop-loss, take-profit, tiempo). Lo que sale se convierte en recuerdo real."""
+    from .exits import exit_reason
     from .ingestion.dexscreener import DexscreenerSource
+    ex = agent.cfg.exits
+    if args.hold_hours is not None:
+        ex.max_hold_hours = args.hold_hours
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    due = [r for r in agent.journal.open_positions()
-           if (now - datetime.fromisoformat(r["entry_time"])).total_seconds() >= args.hold_hours * 3600]
-    obs = [o for o in agent.journal.pending_observations()
-           if (now - datetime.fromisoformat(o["observed_at"])).total_seconds() >= args.hold_hours * 3600]
-    if not due and not obs:
-        print(f"Nada que revisar: ni posiciones ni observaciones con más de {args.hold_hours} h.")
+    obs, pos = agent.journal.pending_observations(), agent.journal.open_positions()
+    if not obs and not pos:
+        print("Nada que revisar.")
         return
-    px = DexscreenerSource().prices(list({r["address"] for r in [*due, *obs] if r["address"]}))
+    px = DexscreenerSource().prices(list({r["address"] for r in [*obs, *pos] if r["address"]}))
+    stats: dict[str, int] = {}
     for o in obs:
-        exit_px = px.get(o["address"], 0.0)
-        _, pct = agent.executor.round_trip_pnl(100.0, o["price"], exit_px,
-                                               datetime.fromisoformat(o["observed_at"]), now)
-        agent.memory.add(TradeMemory(o["symbol"], Signals.from_dict(json.loads(o["signals_json"])), pct,
-                                     datetime.fromisoformat(o["observed_at"]), now, source="observed"))
+        t0, p = datetime.fromisoformat(o["observed_at"]), px.get(o["address"], 0.0)
+        agent.journal.mark("obs", o["id"], now, p)
+        why = exit_reason(o["price"], p, (now - t0).total_seconds() / 3600, ex)
+        if why is None:
+            continue
+        _, pct = agent.executor.round_trip_pnl(100.0, o["price"], p, t0, now)
+        agent.memory.add(TradeMemory(o["symbol"], Signals.from_dict(json.loads(o["signals_json"])), pct, t0, now,
+                                     source="observed", meta={"exit": why}))
         agent.journal.resolve_observation(o["id"], pct)
-    if obs:
-        w = sum(1 for o in obs if px.get(o["address"], 0) > o["price"])
-        print(f"{len(obs)} observaciones convertidas en recuerdos reales (resultado neto de costes): "
-              f"{w} subieron, {len(obs) - w} bajaron o desaparecieron.")
-    for r in due:
-        exit_px = px.get(r["address"], 0.0)  # sin precio = token desaparecido → pérdida total
-        pnl = agent.close(r["id"], r["size_eur"], r["entry_price"], exit_px,
-                          datetime.fromisoformat(r["entry_time"]), now)
-        print(f"Cerrada {r['symbol']}: {pnl:+.2f} € (entrada {r['entry_price']:.3g} → salida {exit_px:.3g}). "
-              "Añadida a la memoria.")
+        k = why.split(" (")[0]
+        stats[k] = stats.get(k, 0) + 1
+    if stats:
+        print(f"Observaciones convertidas en recuerdos reales: {sum(stats.values())} "
+              f"({', '.join(f'{k}: {v}' for k, v in stats.items())}).")
+    print(f"Observaciones aún abiertas: {len(obs) - sum(stats.values())}.")
+    for r in pos:
+        t0, p = datetime.fromisoformat(r["entry_time"]), px.get(r["address"], 0.0)
+        agent.journal.mark("pos", r["id"], now, p)
+        why = exit_reason(r["entry_price"], p, (now - t0).total_seconds() / 3600, ex)
+        if why is None:
+            continue
+        pnl = agent.close(r["id"], r["size_eur"], r["entry_price"], p, t0, now)
+        print(f"Cerrada en papel {r['symbol']} por {why}: {pnl:+.2f} €. Añadida a la memoria.")
 
 
 def cmd_demo(cfg: Config, args) -> None:
@@ -230,7 +240,8 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("-v", "--verbose", action="store_true")
     sc.add_argument("--no-observe", action="store_true", help="no anotar candidatos para aprender después")
     rv = sub.add_parser("review", help="cerrar en papel posiciones abiertas con precio real")
-    rv.add_argument("--hold-hours", type=float, default=24)
+    rv.add_argument("--hold-hours", type=float, default=None,
+                    help="sobrescribe exits.max_hold_hours (por defecto, el de config.toml)")
     args = p.parse_args(argv)
 
     cfg = load_config(args.config)

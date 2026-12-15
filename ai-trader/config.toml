@@ -27,6 +27,17 @@ min_liquidity_usd = 20000.0
 max_top10_holder_pct = 60.0
 min_holders = 150
 
+min_lp_locked_pct = 90.0    # liquidez bloqueada/quemada mínima
+max_mcap_liq_ratio = 30.0   # mcap / liquidez máximo
+max_drop_h1_pct = -50.0     # no comprar si cae más de esto en 1 h
+min_buy_share_h1 = 0.40     # mínimo de compras sobre el total de transacciones en 1 h
+max_insiders = 10           # redes de insiders (RugCheck) toleradas; casi todo memecoin tiene alguna
+
+[exits]
+stop_loss_pct = -30.0       # vender si cae un 30 %
+take_profit_pct = 100.0     # vender si dobla
+max_hold_hours = 24.0       # vender a las 24 h si no saltó nada antes
+
 [costs]
 fee_pct = 0.25        # por lado
 slippage_pct = 1.0    # por lado

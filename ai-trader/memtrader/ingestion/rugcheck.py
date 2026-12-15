@@ -50,6 +50,11 @@ class RugCheckEnricher:
         s.mint_authority = bool(r.get("mintAuthority"))
         s.freeze_authority = bool(r.get("freezeAuthority"))
         s.rugged = bool(r.get("rugged"))
+        locks = [float((m.get("lp") or {}).get("lpLockedPct")) for m in r.get("markets") or []
+                 if (m.get("lp") or {}).get("lpLockedPct") is not None]
+        if locks:
+            s.lp_locked_pct = round(max(locks), 1)
+        s.insiders_detected = int(r.get("graphInsidersDetected") or 0)
         return c
 
     def enrich(self, c: Candidate) -> Candidate:

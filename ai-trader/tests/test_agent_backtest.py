@@ -93,7 +93,15 @@ def test_observation_becomes_real_memory(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(dx.DexscreenerSource, "prices", lambda self, a: {"ADDR": 2.0})
     db = str(tmp_path / "o.db")
     assert main(["--db", db, "scan"]) == 0
-    assert main(["--db", db, "review", "--hold-hours", "1"]) == 0
+    assert main(["--db", db, "review"]) == 0  # x2 → take-profit
     agent, store = cli.build(Config(), db)
     ms = [m for m in store.all() if m.source == "observed"]
     assert len(ms) == 1 and 90 < ms[0].outcome_pct < 100  # x2 menos costes
+
+
+def test_observe_dedupes_same_token():
+    from memtrader.models import Signals
+    a = agent_with([])
+    c = Candidate("D", datetime(2026, 1, 1), Signals(), price_usd=1.0, address="SAME")
+    a.journal.observe(c); a.journal.observe(c)
+    assert len(a.journal.pending_observations()) == 1

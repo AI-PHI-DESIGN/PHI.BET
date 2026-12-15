@@ -22,6 +22,8 @@ class Journal:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 symbol TEXT, address TEXT, observed_at TEXT, price REAL, signals_json TEXT,
                 status TEXT DEFAULT 'pending', outcome_pct REAL);
+            CREATE TABLE IF NOT EXISTS price_marks (
+                kind TEXT, ref_id INTEGER, t TEXT, price REAL);
             CREATE TABLE IF NOT EXISTS positions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 run_id TEXT, decision_id INTEGER, symbol TEXT, size_eur REAL,
@@ -76,6 +78,8 @@ class Journal:
         """Anota un candidato real (sin operar) para medir después su resultado y aprender."""
         if not c.address or c.price_usd <= 0:
             return
+        if self.conn.execute("SELECT 1 FROM observations WHERE address=?", (c.address,)).fetchone():
+            return  # ya anotado: un token = una observación (evita duplicar recuerdos)
         self.conn.execute(
             "INSERT INTO observations(symbol,address,observed_at,price,signals_json) VALUES (?,?,?,?,?)",
             (c.symbol, c.address, c.observed_at.isoformat(), c.price_usd, json.dumps(c.signals.to_dict())))
@@ -86,6 +90,10 @@ class Journal:
 
     def resolve_observation(self, obs_id: int, outcome_pct: float) -> None:
         self.conn.execute("UPDATE observations SET status='done', outcome_pct=? WHERE id=?", (outcome_pct, obs_id))
+        self.conn.commit()
+
+    def mark(self, kind: str, ref_id: int, t: datetime, price: float) -> None:
+        self.conn.execute("INSERT INTO price_marks VALUES (?,?,?,?)", (kind, ref_id, t.isoformat(), price))
         self.conn.commit()
 
     def open_positions(self) -> list[sqlite3.Row]:

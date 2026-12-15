@@ -39,12 +39,24 @@ class RiskCfg:
     min_liquidity_usd: float = 20_000.0
     max_top10_holder_pct: float = 60.0
     min_holders: int = 150
+    min_lp_locked_pct: float = 90.0     # pool sin bloquear/quemar → pueden retirar la liquidez
+    max_mcap_liq_ratio: float = 30.0    # mcap muy por encima de la liquidez → no podrás vender sin hundir el precio
+    max_drop_h1_pct: float = -50.0      # no comprar "cuchillos cayendo"
+    min_buy_share_h1: float = 0.40      # presión vendedora dominante
+    max_insiders: int = 10              # redes de insiders (RugCheck) toleradas; casi todo memecoin tiene alguna
 
 
 @dataclass
 class CostsCfg:
     fee_pct: float = 0.25
     slippage_pct: float = 1.0
+
+
+@dataclass
+class ExitsCfg:
+    stop_loss_pct: float = -30.0
+    take_profit_pct: float = 100.0
+    max_hold_hours: float = 24.0
 
 
 @dataclass
@@ -60,6 +72,7 @@ class Config:
     decision: DecisionCfg = field(default_factory=DecisionCfg)
     risk: RiskCfg = field(default_factory=RiskCfg)
     costs: CostsCfg = field(default_factory=CostsCfg)
+    exits: ExitsCfg = field(default_factory=ExitsCfg)
     llm: LLMCfg = field(default_factory=LLMCfg)
 
     def __post_init__(self) -> None:
@@ -68,6 +81,9 @@ class Config:
             raise ValueError("max_position_pct debe estar en (0, 0.10]")
         if not 0 < r.daily_loss_kill_pct <= 0.5:
             raise ValueError("daily_loss_kill_pct debe estar en (0, 0.5]")
+        e = self.exits
+        if not (-100 < e.stop_loss_pct < 0 < e.take_profit_pct and e.max_hold_hours > 0):
+            raise ValueError("exits: stop_loss < 0 < take_profit y max_hold_hours > 0")
         if not -1 <= self.retrieval.min_similarity <= 1:
             raise ValueError("min_similarity debe estar en [-1, 1]")
 

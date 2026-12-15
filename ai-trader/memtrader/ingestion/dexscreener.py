@@ -47,6 +47,11 @@ class DexscreenerSource:
                                 # holders/top10 desconocidos hasta enriquecer (RugCheck/Birdeye) → valores que disparan flags
                                 holders=0, top10_holder_pct=100.0,
                                 liquidity_usd=liq,
+                                buys_h1=int(((p.get("txns") or {}).get("h1") or {}).get("buys") or 0),
+                                sells_h1=int(((p.get("txns") or {}).get("h1") or {}).get("sells") or 0),
+                                price_change_h1=float((p.get("priceChange") or {}).get("h1") or 0),
+                                price_change_h24=float((p.get("priceChange") or {}).get("h24") or 0),
+                                mcap_usd=float(p.get("marketCap") or p.get("fdv") or 0),
                                 volume_24h_usd=float((p.get("volume") or {}).get("h24") or 0),
                                 age_hours=max(age, 0.0)))
         return list(out.values())

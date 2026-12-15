@@ -95,3 +95,25 @@ def test_paper_costs_and_no_live_executor():
 def test_config_rejects_unsafe_values():
     with pytest.raises(ValueError):
         Config(risk=RiskCfg(max_position_pct=0.5))
+
+
+def test_exit_rules():
+    from memtrader.config import ExitsCfg
+    from memtrader.exits import exit_reason
+    e = ExitsCfg()
+    assert exit_reason(1.0, 0.65, 2, e).startswith("stop-loss")
+    assert exit_reason(1.0, 2.1, 2, e).startswith("take-profit")
+    assert exit_reason(1.0, 1.2, 25, e).startswith("tiempo")
+    assert exit_reason(1.0, 1.2, 5, e) is None
+    assert "desaparecido" in exit_reason(1.0, 0.0, 1, e)
+
+
+def test_trader_filters():
+    from helpers import ai_signals
+    from memtrader.decision import risk_flags
+    f = risk_flags(ai_signals(lp_locked_pct=10, insiders_detected=25, price_change_h1=-70,
+                              buys_h1=10, sells_h1=40, mcap_usd=150_000 * 50), CFG)
+    txt = " ".join(f)
+    for k in ("bloqueada", "insiders", "cuchillo", "vendedora", "mcap/liquidez"):
+        assert k in txt
+    assert risk_flags(ai_signals(lp_locked_pct=100, mcap_usd=1_000_000, buys_h1=60, sells_h1=40), CFG) == []

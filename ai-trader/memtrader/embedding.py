@@ -63,6 +63,12 @@ def numeric_features(s: Signals) -> list[float]:
         1.0 if s.founder_active_on_x else -1.0,
         1.0 - 2.0 * min(1.0, s.dev_sold_pct / 50.0),
         lg(s.age_hours + 1, 1.5),
+        2.0 * (s.buy_share_h1 - 0.5),                       # presión compradora 1 h
+        max(-1.0, min(1.0, s.price_change_h1 / 100.0)),     # momentum 1 h
+        max(-1.0, min(1.0, s.price_change_h24 / 200.0)),    # momentum 24 h
+        lg(s.mcap_usd / s.liquidity_usd, 1.0) if s.liquidity_usd > 0 and s.mcap_usd > 0 else 0.0,
+        (s.lp_locked_pct / 50.0 - 1.0) if s.lp_locked_pct >= 0 else 0.0,
+        lg(s.insiders_detected + 1, 1.0),
     ]
 
 

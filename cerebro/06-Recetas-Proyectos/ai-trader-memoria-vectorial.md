@@ -47,5 +47,12 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - La BD se guarda en git porque el contenedor se borra entre sesiones. No usa conectores. Nunca `seed`.
 - Gestión: https://claude.ai/code/routines/trig_01FRrJfQhwadyGBh7sBZUU5A
 
+## Reglas de trader (15-12-2026)
+- Petición: "haz lo que dé mejores resultados, lo que les funciona a traders que ganan". Respuesta honesta: no existe estrategia garantizada; se implementan prácticas de gestión de riesgo extendidas y se miden en papel.
+- Entradas: LP bloqueada ≥90%, sin mint/freeze authority, insiders ≤10 redes, mcap/liq ≤30x, no caída >50% en 1 h, ≥40% compras en 1 h.
+- Salidas: SL −30%, TP +100%, 24 h máx., evaluadas en cada `review` con marcas de precio.
+- Nuevas features en el embedding (flujo de órdenes, momentum, LP lock, insiders).
+- Bug corregido: el mismo token se anotaba varias veces → deduplicado por dirección.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".

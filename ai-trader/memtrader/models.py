@@ -24,6 +24,20 @@ class Signals:
     mint_authority: bool = False        # el creador aún puede emitir más tokens
     freeze_authority: bool = False      # el creador puede congelar cuentas
     rugged: bool = False
+    # flujo de órdenes y momentum (Dexscreener)
+    buys_h1: int = 0
+    sells_h1: int = 0
+    price_change_h1: float = 0.0        # %
+    price_change_h24: float = 0.0       # %
+    mcap_usd: float = 0.0
+    # on-chain (RugCheck); -1 = desconocido
+    lp_locked_pct: float = -1.0
+    insiders_detected: int = 0
+
+    @property
+    def buy_share_h1(self) -> float:
+        n = self.buys_h1 + self.sells_h1
+        return self.buys_h1 / n if n else 0.5
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

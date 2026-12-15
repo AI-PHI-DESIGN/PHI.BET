@@ -76,7 +76,7 @@ Configuración: edita `config.toml`. Las claves desconocidas y los valores inseg
 
 ```bash
 python -m memtrader scan -v                 # evalúa los últimos tokens de Solana en Dexscreener y abre posiciones EN PAPEL
-python -m memtrader review --hold-hours 24  # cierra en papel con el precio real actual → nuevos recuerdos reales
+python -m memtrader review                  # marca precios reales y aplica stop-loss/take-profit/tiempo → nuevos recuerdos reales
 python -m memtrader metrics
 ```
 
@@ -94,6 +94,28 @@ Fuentes. Copia `.env.example` a `.env` para las que llevan clave:
 - `CEXSource`: interfaz preparada, sin implementar.
 
 Los adaptadores de Birdeye y X siguen la documentación pública. Revísalos con una llamada real antes de confiar en ellos.
+
+## Reglas de trader incorporadas (y por qué)
+
+No hay una estrategia comprobada que gane con memecoins; la mayoría de quienes operan en ellas pierden. Estas reglas recogen prácticas de gestión de riesgo muy extendidas. No son una garantía: el sistema las **mide** con datos reales en papel. Si no aportan, la memoria lo mostrará.
+
+**Filtros de entrada** (flags duros en `[risk]`):
+
+| Regla | Defecto | Qué evita |
+|---|---|---|
+| Liquidez bloqueada/quemada | ≥ 90% | que el creador retire el pool (*rug pull*) |
+| mint / freeze authority | ninguna | que emitan más tokens o congelen tu saldo |
+| Redes de insiders (RugCheck) | ≤ 10 | supply repartido entre carteras del mismo grupo |
+| mcap / liquidez | ≤ 30x | no poder vender sin hundir el precio |
+| Caída en 1 h | > −50% | comprar un "cuchillo cayendo" |
+| Compras / transacciones en 1 h | ≥ 40% | entrar con presión vendedora dominante |
+| Liquidez, holders, top10 | 20k$, 150, ≤ 60% | tokens demasiado finos o concentrados |
+
+**Salidas** (`[exits]`): stop-loss −30%, take-profit +100%, salida a las 24 h. Se aplican a posiciones en papel y a observaciones, así los recuerdos reflejan lo que habría pasado siguiendo las reglas, no un "mantener a ciegas". Con revisiones cada 4 h el precio puede atravesar el stop entre dos marcas: se vende al precio de la marca (aproximación conservadora). Ejecutar `review` más a menudo mejora la precisión.
+
+**Señales nuevas en la memoria:** presión compradora en 1 h, momentum de 1 h y de 24 h, mcap/liquidez, % de liquidez bloqueada y redes de insiders. Así los recuerdos parecidos lo son también en flujo de órdenes, no solo en narrativa.
+
+Todos los umbrales son de partida y **arbitrarios** hasta calibrarlos con datos. Cuando haya cientos de recuerdos reales, compara el resultado de los vecinos con y sin cada filtro antes de tocarlos.
 
 ## Backtesting sin autoengaño
 

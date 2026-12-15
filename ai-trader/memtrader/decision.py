@@ -34,6 +34,16 @@ def risk_flags(s: Signals, cfg: Config) -> list[str]:
         flags.append("mint authority activa (pueden emitir más tokens)")
     if s.freeze_authority:
         flags.append("freeze authority activa (pueden congelar tu saldo)")
+    if 0 <= s.lp_locked_pct < r.min_lp_locked_pct:
+        flags.append(f"solo {s.lp_locked_pct:.0f}% de la liquidez bloqueada (mín. {r.min_lp_locked_pct:.0f}%)")
+    if s.insiders_detected > r.max_insiders:
+        flags.append(f"RugCheck detecta {s.insiders_detected} red(es) de insiders")
+    if s.liquidity_usd > 0 and s.mcap_usd / s.liquidity_usd > r.max_mcap_liq_ratio:
+        flags.append(f"mcap/liquidez {s.mcap_usd / s.liquidity_usd:.0f}x > {r.max_mcap_liq_ratio:.0f}x")
+    if s.price_change_h1 < r.max_drop_h1_pct:
+        flags.append(f"cae {s.price_change_h1:.0f}% en 1 h (cuchillo cayendo)")
+    if s.buys_h1 + s.sells_h1 >= 20 and s.buy_share_h1 < r.min_buy_share_h1:
+        flags.append(f"presión vendedora: {s.buy_share_h1:.0%} compras en 1 h")
     if s.dev_sold_pct > 10:
         flags.append(f"dev ha vendido {s.dev_sold_pct:.0f}% del supply")
     return flags
