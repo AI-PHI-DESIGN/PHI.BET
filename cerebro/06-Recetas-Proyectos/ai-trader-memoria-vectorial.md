@@ -89,5 +89,11 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - La revisión del 22-12-2026 (send_later) incluye la tabla de criterios.
 - Aviso diario de nuevos miembros: tarea trig_01UVPdFc8LeZHDeBUNJTnRsj, 20:47 Madrid, notificación push, solo lectura.
 
+## Más datos y tareas que sí guardan (15-12-2026)
+- Escaneo cada 30 min: las tareas programadas no bajan de 1 h, así que son dos tareas horarias desfasadas (:09 y :39).
+- **Lección clave:** una tarea con «sesión nueva en cada ejecución» NO tiene los repos autorizados → push 403 y todo lo aprendido se pierde (y add_repo no está disponible ahí). Solución: crear una **sesión trabajadora fija** (create_session con el repo como fuente + add_repo del otro repo) y atar las tareas a ella con `persistent_session_id`. Comprobar siempre que la primera ejecución hace push de verdad.
+- GeckoTerminal (`api.geckoterminal.com`, sin clave) como segunda fuente: `scan --source todas` (Dexscreener + GeckoTerminal). Gratis solo da los pools de los últimos minutos y unas ~10 peticiones/min (429 si te pasas): pausas de 6 s y saltar si falla. Filtrar pools de >72 h para quitar tokens grandes (WETH, RAY...).
+- NO rellenar memoria con historial: lo que sigue activo días después son supervivientes → sesgo de supervivencia, memoria demasiado optimista.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
