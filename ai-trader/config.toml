@@ -1,0 +1,36 @@
+# Configuración única del AI trader (SOLO paper trading).
+# Valores por defecto conservadores. Cualquier clave omitida usa el default de memtrader/config.py.
+
+[general]
+market = "solana-memecoins"
+db_path = "data/memtrader.db"
+bankroll_eur = 1000.0
+
+[retrieval]
+k = 8                    # vecinos a recuperar
+min_similarity = 0.80    # umbral coseno mínimo; por debajo el recuerdo no cuenta
+min_neighbors = 3        # mínimo de recuerdos útiles para poder operar
+
+[decision]
+outcome_clip_low = -100.0   # % mínimo con el que cuenta un recuerdo (winsorizado)
+outcome_clip_high = 200.0   # % máximo: un x100 cuenta como +200 %
+buy_score = 25.0            # score (% esperado ponderado) para PAPER_BUY
+watch_score = 0.0           # score para WATCH; por debajo SKIP
+min_win_ratio = 0.5         # fracción mínima de ganadoras entre vecinos útiles
+
+[risk]
+max_position_pct = 0.02     # 2 % del bankroll por operación
+daily_loss_kill_pct = 0.05  # kill-switch: -5 % en el día → no opera más ese día
+max_open_positions = 3
+max_trades_per_day = 5
+min_liquidity_usd = 20000.0
+max_top10_holder_pct = 60.0
+min_holders = 150
+
+[costs]
+fee_pct = 0.25        # por lado
+slippage_pct = 1.0    # por lado
+
+[llm]
+enabled = false       # si true y hay ANTHROPIC_API_KEY, redacta el razonamiento (no decide)
+model = "claude-sonnet-5-5"
