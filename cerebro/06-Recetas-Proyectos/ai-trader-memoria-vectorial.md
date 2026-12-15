@@ -85,6 +85,7 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 ## Dinero real: criterios (15-12-2026)
 - Decisión: nada de dinero real hasta cumplir en papel: >100 operaciones cerradas, PnL positivo con costes, mejor que comprar todo y que no hacer nada, estable (mayoría de semanas positivas, ninguna operación >50% del beneficio) y drawdown tolerable.
 - Fase 2, solo si se cumplen: cartera Solana dedicada y pequeña, Jupiter con límite de slippage, clave fuera del repo, límites duros, kill-switch, modo semiautomático, en un repo privado. Las ganancias tributan en la renta (España).
+- Plan detallado de la fase 2 (documentado en oveja-negra `docs/DINERO-REAL.md`): cartera nueva con 50–100 €, repo privado aparte, clave nunca en código/GitHub/chat, modo semiautomático (confirmas cada compra), Jupiter con límite de slippage, límites duros (2 %, −5 % diario, tope diario y tope total), primer mes comparando real vs papel cada semana y parar si sale mucho peor. Entre amigos: cada uno su cartera y su dinero, nada de fondo común; solo se comparte la memoria.
 - La revisión del 22-12-2026 (send_later) incluye la tabla de criterios.
 - Aviso diario de nuevos miembros: tarea trig_01UVPdFc8LeZHDeBUNJTnRsj, 20:47 Madrid, notificación push, solo lectura.
 
