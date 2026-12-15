@@ -22,8 +22,11 @@ class Journal:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 run_id TEXT, decision_id INTEGER, symbol TEXT, size_eur REAL,
                 entry_time TEXT, entry_price REAL, exit_time TEXT, exit_price REAL,
-                pnl_eur REAL, pnl_pct REAL, signals_json TEXT, status TEXT);
+                pnl_eur REAL, pnl_pct REAL, signals_json TEXT, status TEXT, address TEXT);
         """)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(positions)")}
+        if "address" not in cols:  # migración de BD antiguas
+            conn.execute("ALTER TABLE positions ADD COLUMN address TEXT")
         conn.commit()
 
     def log_decision(self, d: Decision, run_id: str = "live") -> int:
@@ -45,9 +48,9 @@ class Journal:
         c = d.candidate
         cur = self.conn.execute(
             "INSERT INTO positions(run_id,decision_id,symbol,size_eur,entry_time,entry_price,"
-            "signals_json,status) VALUES (?,?,?,?,?,?,?, 'open')",
+            "signals_json,status,address) VALUES (?,?,?,?,?,?,?, 'open', ?)",
             (run_id, decision_id, c.symbol, size, c.observed_at.isoformat(), price,
-             json.dumps(c.signals.to_dict())))
+             json.dumps(c.signals.to_dict()), c.address))
         self.conn.commit()
         return int(cur.lastrowid)
 
@@ -64,6 +67,9 @@ class Journal:
                 symbol=r["symbol"], signals=Signals.from_dict(json.loads(r["signals_json"])),
                 outcome_pct=pnl_pct, entry_time=datetime.fromisoformat(r["entry_time"]),
                 exit_time=exit_time, source="paper", meta={"position_id": pos_id}))
+
+    def open_positions(self) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM positions WHERE status='open' ORDER BY entry_time").fetchall()
 
     def closed_positions(self, run_id: str | None = None) -> list[sqlite3.Row]:
         sql, args = "SELECT * FROM positions WHERE status='closed'", []

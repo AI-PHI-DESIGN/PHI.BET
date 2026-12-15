@@ -6,15 +6,18 @@
   python -m memtrader evaluate --json cand.json # evaluar un candidato (no ejecuta)
   python -m memtrader paper                     # paper trading/backtest sobre datos de ejemplo
   python -m memtrader metrics                   # métricas de las posiciones cerradas registradas
+  python -m memtrader scan                      # evaluar tokens REALES de Dexscreener (papel)
+  python -m memtrader review --hold-hours 24    # cerrar posiciones en papel con precio real
   python -m memtrader demo                      # demo offline completa (BD temporal)
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .agent import Agent
@@ -97,6 +100,59 @@ def cmd_metrics(agent, store, args) -> None:
     print(compute_metrics([r["pnl_eur"] for r in rows], agent.cfg.general.bankroll_eur, counts).render())
 
 
+def _live_source(name: str):
+    from .ingestion.dexscreener import BirdeyeEnricher, DexscreenerSource
+    from .ingestion.x_social import XSocialSource
+    enrichers = []
+    if name != "dexscreener":
+        raise SystemExit(f"Fuente desconocida: {name}")
+    for env_name, enr in (("BIRDEYE_API_KEY", BirdeyeEnricher()), ("X_BEARER_TOKEN", XSocialSource())):
+        if os.environ.get(env_name):
+            enrichers.append(enr)
+    return DexscreenerSource(), enrichers
+
+
+def cmd_scan(agent, store, args) -> None:
+    """Evalúa tokens REALES (Dexscreener) y abre posiciones EN PAPEL si procede."""
+    src, enrichers = _live_source(args.source)
+    cands = src.fetch_candidates(args.limit)
+    print(f"{len(cands)} candidatos reales de {src.name}. Enriquecedores: "
+          f"{', '.join(e.name for e in enrichers) or 'ninguno (holders/X desconocidos)'}")
+    if store.count() and all(m.source == "sample" for m in store.all()):
+        print("AVISO: la memoria solo contiene datos SINTÉTICOS; estas decisiones no tienen valor predictivo.")
+    print()
+    for c in cands:
+        for e in enrichers:
+            try:
+                c = e.enrich(c)
+            except Exception as ex:  # noqa: BLE001
+                print(f"  ({e.name} falló para {c.symbol}: {type(ex).__name__})")
+        d, pos = agent.act(c, "live")
+        if args.verbose:
+            print(d.narrative_text + "\n")
+        else:
+            print(f"{d.action.value:<9} {c.symbol:<12} score {d.score:+7.1f}%  vecinos {len(d.neighbors)}  "
+                  f"liq {c.signals.liquidity_usd/1e3:7.1f}k$  {('; '.join(d.risk_flags) or '-')[:70]}")
+
+
+def cmd_review(agent, store, args) -> None:
+    """Cierra en papel las posiciones abiertas hace más de --hold-hours con el precio real actual."""
+    from .ingestion.dexscreener import DexscreenerSource
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    due = [r for r in agent.journal.open_positions()
+           if (now - datetime.fromisoformat(r["entry_time"])).total_seconds() >= args.hold_hours * 3600]
+    if not due:
+        print(f"No hay posiciones abiertas con más de {args.hold_hours} h.")
+        return
+    px = DexscreenerSource().prices([r["address"] for r in due if r["address"]])
+    for r in due:
+        exit_px = px.get(r["address"], 0.0)  # sin precio = token desaparecido → pérdida total
+        pnl = agent.close(r["id"], r["size_eur"], r["entry_price"], exit_px,
+                          datetime.fromisoformat(r["entry_time"]), now)
+        print(f"Cerrada {r['symbol']}: {pnl:+.2f} € (entrada {r['entry_price']:.3g} → salida {exit_px:.3g}). "
+              "Añadida a la memoria.")
+
+
 def cmd_demo(cfg: Config, args) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         agent, store = build(cfg, str(Path(tmp) / "demo.db"))
@@ -149,6 +205,12 @@ def main(argv: list[str] | None = None) -> int:
     mt = sub.add_parser("metrics")
     mt.add_argument("--run", default=None)
     sub.add_parser("demo")
+    sc = sub.add_parser("scan", help="evaluar tokens reales de Dexscreener (papel)")
+    sc.add_argument("--source", default="dexscreener")
+    sc.add_argument("--limit", type=int, default=20)
+    sc.add_argument("-v", "--verbose", action="store_true")
+    rv = sub.add_parser("review", help="cerrar en papel posiciones abiertas con precio real")
+    rv.add_argument("--hold-hours", type=float, default=24)
     args = p.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -157,7 +219,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     agent, store = build(cfg, args.db or cfg.general.db_path)
     {"seed": cmd_seed, "add-trade": cmd_add_trade, "import-trades": cmd_import, "evaluate": cmd_evaluate,
-     "paper": cmd_paper, "metrics": cmd_metrics}[args.cmd](agent, store, args)
+     "paper": cmd_paper, "metrics": cmd_metrics,
+     "scan": cmd_scan, "review": cmd_review}[args.cmd](agent, store, args)
     return 0
 
 

@@ -72,14 +72,24 @@ Configuración: edita `config.toml`. Las claves desconocidas y los valores inseg
    - Si reconstruyes señales con APIs históricas (Birdeye/Dexscreener/X), guarda la fecha de captura de cada dato.
 4. Para producción: implementa `Embedder` con un modelo de embeddings real (concatenando `numeric_features`) y `MemoryStore` sobre pgvector o Qdrant, conservando el filtro `before`. Si cambias de embedder, re-embebe la memoria (la tabla guarda `embedder_dim` y solo compara vectores de la misma dimensión).
 
-Fuentes en vivo (**no verificadas**: este entorno no tiene acceso a esas APIs ni claves). Copia `.env.example` a `.env`:
+### Datos reales en papel
 
-- `DexscreenerSource`: API pública sin clave. Da precio, liquidez, volumen y edad del par.
-- `BirdeyeEnricher`: `BIRDEYE_API_KEY`, para holders.
-- `XSocialSource`: `X_BEARER_TOKEN`, para menciones, sentimiento por palabras clave y texto social.
+```bash
+python -m memtrader scan -v                 # evalúa los últimos tokens de Solana en Dexscreener y abre posiciones EN PAPEL
+python -m memtrader review --hold-hours 24  # cierra en papel con el precio real actual → nuevos recuerdos reales
+python -m memtrader metrics
+```
+
+Ejecutando `scan` y `review` periódicamente, la memoria pasa de datos sintéticos a resultados reales en papel. Para empezar solo con memoria real, borra `data/memtrader.db` y no ejecutes `seed`. Mientras la memoria sea solo sintética, `scan` avisa de que sus decisiones no tienen valor predictivo.
+
+Fuentes. Copia `.env.example` a `.env` para las que llevan clave:
+
+- `DexscreenerSource` (**verificada con la API real**, 15-12-2026): API pública sin clave. Da precio, liquidez, volumen, edad del par y descripción del perfil, que se usa como narrativa. Si el perfil enlaza una cuenta de X, `founder_active_on_x` vale true; es solo un indicio, no actividad comprobada. No da holders: sin Birdeye quedan "desconocidos" y eso es un flag que impide comprar.
+- `BirdeyeEnricher` (no verificada, falta clave): `BIRDEYE_API_KEY`, para holders. La clave se consigue gratis en bds.birdeye.so.
+- `XSocialSource` (no verificada, requiere plan de pago de X): `X_BEARER_TOKEN`, para menciones, sentimiento por palabras clave y texto social.
 - `CEXSource`: interfaz preparada, sin implementar.
 
-Los nombres de campos siguen la documentación pública. Revísalos con una llamada real antes de confiar en ellos.
+Los adaptadores de Birdeye y X siguen la documentación pública. Revísalos con una llamada real antes de confiar en ellos.
 
 ## Backtesting sin autoengaño
 

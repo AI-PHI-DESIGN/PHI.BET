@@ -20,7 +20,8 @@ class DexscreenerSource:
 
     def fetch_candidates(self, limit: int = 20) -> list[Candidate]:
         profiles = http_json(f"{self.BASE}/token-profiles/latest/v1")
-        addrs = [p["tokenAddress"] for p in profiles if p.get("chainId") == self.chain][:min(limit, 30)]
+        prof = {p["tokenAddress"]: p for p in profiles if p.get("chainId") == self.chain}
+        addrs = list(prof)[:min(limit, 30)]
         if not addrs:
             return []
         pairs = http_json(f"{self.BASE}/tokens/v1/{self.chain}/{','.join(addrs)}")
@@ -31,15 +32,35 @@ class DexscreenerSource:
             liq = float((p.get("liquidity") or {}).get("usd") or 0)
             if addr in out and out[addr].signals.liquidity_usd >= liq:
                 continue  # nos quedamos con el par más líquido
+            info = prof.get(addr, {})
+            desc = (info.get("description") or "").strip()
+            links = {(l.get("type") or l.get("label") or "").lower() for l in info.get("links") or []}
             created = p.get("pairCreatedAt")
             age = (now.timestamp() * 1000 - created) / 3.6e6 if created else 0.0
             out[addr] = Candidate(
                 symbol=p["baseToken"]["symbol"], observed_at=now, address=addr, chain=self.chain,
                 price_usd=float(p.get("priceUsd") or 0), source=self.name,
-                signals=Signals(liquidity_usd=liq,
+                signals=Signals(narrative=desc[:80].lower(), social_text=desc.lower(),
+                                # proxy: el proyecto enlaza una cuenta de X (no implica actividad real)
+                                founder_active_on_x="twitter" in links or "x" in links,
+                                # holders/top10 desconocidos sin Birdeye → valores que disparan flags
+                                holders=0, top10_holder_pct=100.0,
+                                liquidity_usd=liq,
                                 volume_24h_usd=float((p.get("volume") or {}).get("h24") or 0),
                                 age_hours=max(age, 0.0)))
         return list(out.values())
+
+
+    def prices(self, addresses: list[str]) -> dict[str, float]:
+        """Precio actual (par más líquido) por dirección, para cerrar posiciones en papel."""
+        out: dict[str, tuple[float, float]] = {}
+        for i in range(0, len(addresses), 30):
+            for p in http_json(f"{self.BASE}/tokens/v1/{self.chain}/{','.join(addresses[i:i+30])}"):
+                a = p["baseToken"]["address"]
+                liq = float((p.get("liquidity") or {}).get("usd") or 0)
+                if a not in out or liq > out[a][1]:
+                    out[a] = (float(p.get("priceUsd") or 0), liq)
+        return {a: v[0] for a, v in out.items()}
 
 
 class BirdeyeEnricher:
