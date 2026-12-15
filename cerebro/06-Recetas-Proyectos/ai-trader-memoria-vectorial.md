@@ -82,5 +82,11 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Añadido: `validate-shared` (CLI), workflow `.github/workflows/comprobar.yml` (tests + validación de compartido/ en cada PR) y plantilla de PR.
 - El proxy de GitHub no permite cambiar ajustes del repo: la visibilidad pública y «Template repository» los activa el usuario a mano.
 
+## Dinero real: criterios (15-12-2026)
+- Decisión: nada de dinero real hasta cumplir en papel: >100 operaciones cerradas, PnL positivo con costes, mejor que comprar todo y que no hacer nada, estable (mayoría de semanas positivas, ninguna operación >50% del beneficio) y drawdown tolerable.
+- Fase 2, solo si se cumplen: cartera Solana dedicada y pequeña, Jupiter con límite de slippage, clave fuera del repo, límites duros, kill-switch, modo semiautomático, en un repo privado. Las ganancias tributan en la renta (España).
+- La revisión del 22-12-2026 (send_later) incluye la tabla de criterios.
+- Aviso diario de nuevos miembros: tarea trig_01UVPdFc8LeZHDeBUNJTnRsj, 20:47 Madrid, notificación push, solo lectura.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
