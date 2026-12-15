@@ -41,5 +41,11 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 5. Arranque en frío: sin recuerdos no compra, así que la memoria nunca crecería. Solución: modo observación. `scan` anota todos los candidatos y `review` los convierte en recuerdos `observed` con su resultado real neto de costes.
 6. Uso: no ejecutar `seed`; `scan` cada hora y `review --hold-hours 24` diario.
 
+## Tarea programada (15-12-2026)
+- Tarea "AI trader: escaneo y revisión en papel": cada 4 h, en el entorno `phi.bet`, con una sesión nueva en cada ejecución.
+- Pasos: `review --hold-hours 24` → `scan --limit 30` → `metrics` sobre `ai-trader/data/live/memtrader.db`, y después commit + push del .db a la rama del proyecto.
+- La BD se guarda en git porque el contenedor se borra entre sesiones. No usa conectores. Nunca `seed`.
+- Gestión: https://claude.ai/code/routines/trig_01FRrJfQhwadyGBh7sBZUU5A
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
