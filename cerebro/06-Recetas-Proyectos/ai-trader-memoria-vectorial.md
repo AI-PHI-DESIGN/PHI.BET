@@ -72,5 +72,7 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Ahora los recuerdos guardan `meta.address` (observados y en papel) para poder deduplicar.
 - En el repo compartido, la carpeta `compartido/<alias>.jsonl`; guía en docs/GUIA.md §8 y prompt 4b.
 
+- Alias del usuario: «mi oveja» → `compartido/mi-oveja.jsonl`. La tarea programada exporta e importa en cada ejecución (paso 5 del prompt) y hace push solo de ese archivo a `main` de oveja-negra.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
