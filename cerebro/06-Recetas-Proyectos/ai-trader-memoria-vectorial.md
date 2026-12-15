@@ -78,7 +78,9 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Presentación «Oveja Negra: cómo nos organizamos» (13 diapositivas, mismo estilo y pie): https://claude.ai/artifact/RUXXvWWfspWv63PE9fQMdm
 - Modelo: `oveja-negra` = código común + `compartido/<alias>.jsonl`; cada amigo, una copia privada (Use this template) con su memoria y su tarea.
 - Añadidos al repo: CONTRIBUTING.md (normas) y compartido/MIEMBROS.md (lista de alias).
-- Pendiente de Alvaro: activar Settings → Template repository e invitar colaboradores.
+- Decisión: repositorio PÚBLICO (opción B), con los aportes por fork + pull request. GitHub no tiene enlace de invitación para repos privados.
+- Añadido: `validate-shared` (CLI), workflow `.github/workflows/comprobar.yml` (tests + validación de compartido/ en cada PR) y plantilla de PR.
+- El proxy de GitHub no permite cambiar ajustes del repo: la visibilidad pública y «Template repository» los activa el usuario a mano.
 
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
