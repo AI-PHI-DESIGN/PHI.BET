@@ -105,12 +105,15 @@ def _live_source(name: str):
     from .ingestion.x_social import XSocialSource
     from .ingestion.rugcheck import RugCheckEnricher
     enrichers: list = [RugCheckEnricher()]  # sin clave
-    if name != "dexscreener":
-        raise SystemExit(f"Fuente desconocida: {name}")
+    from .ingestion.geckoterminal import CombinedSource, GeckoTerminalSource
+    sources = {"dexscreener": lambda: DexscreenerSource(), "geckoterminal": lambda: GeckoTerminalSource(),
+               "todas": lambda: CombinedSource(DexscreenerSource(), GeckoTerminalSource())}
+    if name not in sources:
+        raise SystemExit(f"Fuente desconocida: {name} (opciones: {', '.join(sources)})")
     for env_name, enr in (("BIRDEYE_API_KEY", BirdeyeEnricher()), ("X_BEARER_TOKEN", XSocialSource())):
         if os.environ.get(env_name):
             enrichers.append(enr)
-    return DexscreenerSource(), enrichers
+    return sources[name](), enrichers
 
 
 def cmd_scan(agent, store, args) -> None:
@@ -252,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     im = sub.add_parser("import-memories", help="importar recuerdos compartidos por otros")
     im.add_argument("files", nargs="+")
     sc = sub.add_parser("scan", help="evaluar tokens reales de Dexscreener (papel)")
-    sc.add_argument("--source", default="dexscreener")
+    sc.add_argument("--source", default="dexscreener", help="dexscreener, geckoterminal o todas")
     sc.add_argument("--limit", type=int, default=20)
     sc.add_argument("-v", "--verbose", action="store_true")
     sc.add_argument("--no-observe", action="store_true", help="no anotar candidatos para aprender después")

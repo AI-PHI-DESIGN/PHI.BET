@@ -40,3 +40,23 @@ def test_rugcheck_excludes_pool_and_flags_authorities():
     flags = risk_flags(c.signals, Config())
     assert any("mint authority" in f for f in flags)
     assert not any("desconocidos" in f for f in flags)
+
+
+def test_geckoterminal_parses_filters_dust_and_dedupes(monkeypatch):
+    from datetime import datetime, timezone
+    from memtrader.ingestion import geckoterminal as gt
+    def pool(addr, vol_h1, liq, name="DOGAI / SOL"):
+        return {"attributes": {"name": name, "address": "P" + addr, "base_token_price_usd": "0.001",
+                               "reserve_in_usd": str(liq), "pool_created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                               "volume_usd": {"h1": str(vol_h1), "h24": "50000"},
+                               "transactions": {"h1": {"buys": 40, "sells": 10}},
+                               "price_change_percentage": {"h1": "12", "h24": "80"}, "fdv_usd": "300000"},
+                "relationships": {"base_token": {"data": {"id": "solana_" + addr}}}}
+    data = [pool("AAA", 5000, 10000), pool("AAA", 5000, 40000), pool("BBB", 10, 9000)]
+    monkeypatch.setattr(gt, "http_json", lambda url, headers=None, timeout=10: {"data": data})
+    monkeypatch.setattr(gt.time, "sleep", lambda s: None)
+    cs = gt.GeckoTerminalSource(new_pages=1).fetch_candidates()
+    assert [c.address for c in cs] == ["AAA"]  # BBB es polvo
+    c = cs[0]
+    assert c.signals.liquidity_usd == 40000 and c.symbol == "DOGAI" and c.signals.buys_h1 == 40
+    assert c.signals.mcap_usd == 300000 and c.signals.holders == 0
