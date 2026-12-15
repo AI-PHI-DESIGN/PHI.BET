@@ -95,6 +95,15 @@ Fuentes. Copia `.env.example` a `.env` para las que llevan clave:
 
 Los adaptadores de Birdeye y X siguen la documentación pública. Revísalos con una llamada real antes de confiar en ellos.
 
+## Compartir recuerdos con amigos
+
+```bash
+python -m memtrader --db data/live/memtrader.db export-memories --out mis-recuerdos.jsonl --alias mi-alias
+python -m memtrader --db data/live/memtrader.db import-memories recuerdos-de-otros.jsonl
+```
+
+Solo se exportan datos de mercado (token, señales, resultado y fechas). Al importar se saltan los duplicados (por dirección del token), los datos sintéticos y las líneas inválidas. Repositorio compartido: https://github.com/AI-PHI-DESIGN/oveja-negra (carpeta `compartido/`).
+
 ## Reglas de trader incorporadas (y por qué)
 
 No hay una estrategia comprobada que gane con memecoins; la mayoría de quienes operan en ellas pierden. Estas reglas recogen prácticas de gestión de riesgo muy extendidas. No son una garantía: el sistema las **mide** con datos reales en papel. Si no aportan, la memoria lo mostrará.

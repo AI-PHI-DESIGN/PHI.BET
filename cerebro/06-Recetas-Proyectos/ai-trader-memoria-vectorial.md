@@ -66,5 +66,11 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Desde aquí no se pudo crear el repositorio (403/404 de la app de GitHub): lo creó el usuario vacío con https://github.com/new?name=oveja-negra&visibility=private y después se conectó con add_repo.
 - Contenido: código (sin data/live ni el cerebro), README con logo, docs/GUIA.md (cuentas, Claude Code, entorno, tarea), docs/PROMPTS.md (prompts 1–5), docs/ARQUITECTURA.md, CLAUDE.md, licencia MIT y assets/oveja-negra.svg.
 
+## Compartir recuerdos (15-12-2026)
+- `export-memories --out f.jsonl --alias X` / `import-memories f.jsonl...` (memtrader/sharing.py), formato `oveja-negra/memories/v1`.
+- Solo datos de mercado. Deduplicación por dirección del token; se descartan los sintéticos y los inválidos; se conserva `exit_time` (sin lookahead).
+- Ahora los recuerdos guardan `meta.address` (observados y en papel) para poder deduplicar.
+- En el repo compartido, la carpeta `compartido/<alias>.jsonl`; guía en docs/GUIA.md §8 y prompt 4b.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".

@@ -72,7 +72,7 @@ class Journal:
             memory.add(TradeMemory(
                 symbol=r["symbol"], signals=Signals.from_dict(json.loads(r["signals_json"])),
                 outcome_pct=pnl_pct, entry_time=datetime.fromisoformat(r["entry_time"]),
-                exit_time=exit_time, source="paper", meta={"position_id": pos_id}))
+                exit_time=exit_time, source="paper", meta={"position_id": pos_id, "address": r["address"] or ""}))
 
     def observe(self, c) -> None:
         """Anota un candidato real (sin operar) para medir después su resultado y aprender."""

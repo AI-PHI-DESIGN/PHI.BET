@@ -164,7 +164,7 @@ def cmd_review(agent, store, args) -> None:
             continue
         _, pct = agent.executor.round_trip_pnl(100.0, o["price"], p, t0, now)
         agent.memory.add(TradeMemory(o["symbol"], Signals.from_dict(json.loads(o["signals_json"])), pct, t0, now,
-                                     source="observed", meta={"exit": why}))
+                                     source="observed", meta={"exit": why, "address": o["address"]}))
         agent.journal.resolve_observation(o["id"], pct)
         k = why.split(" (")[0]
         stats[k] = stats.get(k, 0) + 1
@@ -180,6 +180,18 @@ def cmd_review(agent, store, args) -> None:
             continue
         pnl = agent.close(r["id"], r["size_eur"], r["entry_price"], p, t0, now)
         print(f"Cerrada en papel {r['symbol']} por {why}: {pnl:+.2f} €. Añadida a la memoria.")
+
+
+def cmd_export(agent, store, args) -> None:
+    from .sharing import export_memories
+    n = export_memories(store, args.out, args.alias)
+    print(f"Exportados {n} recuerdos reales a {args.out} (sin datos personales).")
+
+
+def cmd_import_shared(agent, store, args) -> None:
+    from .sharing import import_memories
+    for f in args.files:
+        print(f"{f}: {import_memories(store, f).render()}")
 
 
 def cmd_demo(cfg: Config, args) -> None:
@@ -234,6 +246,11 @@ def main(argv: list[str] | None = None) -> int:
     mt = sub.add_parser("metrics")
     mt.add_argument("--run", default=None)
     sub.add_parser("demo")
+    ex = sub.add_parser("export-memories", help="exportar recuerdos reales para compartir")
+    ex.add_argument("--out", required=True)
+    ex.add_argument("--alias", default="", help="alias opcional para identificar quién aporta")
+    im = sub.add_parser("import-memories", help="importar recuerdos compartidos por otros")
+    im.add_argument("files", nargs="+")
     sc = sub.add_parser("scan", help="evaluar tokens reales de Dexscreener (papel)")
     sc.add_argument("--source", default="dexscreener")
     sc.add_argument("--limit", type=int, default=20)
@@ -251,7 +268,8 @@ def main(argv: list[str] | None = None) -> int:
     agent, store = build(cfg, args.db or cfg.general.db_path)
     {"seed": cmd_seed, "add-trade": cmd_add_trade, "import-trades": cmd_import, "evaluate": cmd_evaluate,
      "paper": cmd_paper, "metrics": cmd_metrics,
-     "scan": cmd_scan, "review": cmd_review}[args.cmd](agent, store, args)
+     "scan": cmd_scan, "review": cmd_review,
+     "export-memories": cmd_export, "import-memories": cmd_import_shared}[args.cmd](agent, store, args)
     return 0
 
 
