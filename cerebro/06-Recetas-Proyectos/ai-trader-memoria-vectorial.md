@@ -61,5 +61,10 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Contenido: idea, ganadoras y perdedoras, flujo de 7 pasos, decisiones, riesgo, filtros, modo observación, demo, cuentas necesarias, montaje, prompts 1–4 y riesgos.
 - Las diapositivas se generan con un script Python (gen.py) para que el pie sea idéntico en todas.
 
+## Repositorio para compartir (15-12-2026)
+- https://github.com/AI-PHI-DESIGN/oveja-negra (privado; el usuario decide si lo hace público o invita a amigos).
+- Desde aquí no se pudo crear el repositorio (403/404 de la app de GitHub): lo creó el usuario vacío con https://github.com/new?name=oveja-negra&visibility=private y después se conectó con add_repo.
+- Contenido: código (sin data/live ni el cerebro), README con logo, docs/GUIA.md (cuentas, Claude Code, entorno, tarea), docs/PROMPTS.md (prompts 1–5), docs/ARQUITECTURA.md, CLAUDE.md, licencia MIT y assets/oveja-negra.svg.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
