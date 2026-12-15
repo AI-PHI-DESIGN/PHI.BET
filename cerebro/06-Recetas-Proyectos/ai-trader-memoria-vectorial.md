@@ -54,5 +54,12 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Nuevas features en el embedding (flujo de órdenes, momentum, LP lock, insiders).
 - Bug corregido: el mismo token se anotaba varias veces → deduplicado por dirección.
 
+## Presentación para amigos (15-12-2026)
+- Presentación del tipo Slides, 15 diapositivas con animación de entrada: https://claude.ai/artifact/B4qVa9qp6qdwHqxxZBaagQ
+- Logo: oveja negra en SVG dibujada a mano, en el pie de cada diapositiva junto a «Oveja Negra · Alvaro Vila Gil» y el número de página.
+- Estilo: negro #17181C, lana #F4F1E8, acento ámbar #F2A93B; Space Grotesk + Inter.
+- Contenido: idea, ganadoras y perdedoras, flujo de 7 pasos, decisiones, riesgo, filtros, modo observación, demo, cuentas necesarias, montaje, prompts 1–4 y riesgos.
+- Las diapositivas se generan con un script Python (gen.py) para que el pie sea idéntico en todas.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
