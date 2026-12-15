@@ -18,6 +18,10 @@ class Journal:
                 run_id TEXT, symbol TEXT, observed_at TEXT, candidate_json TEXT,
                 memory_ids TEXT, similarities TEXT, score REAL, action TEXT,
                 risk_flags TEXT, reasons TEXT, position_eur REAL, narrative TEXT);
+            CREATE TABLE IF NOT EXISTS observations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                symbol TEXT, address TEXT, observed_at TEXT, price REAL, signals_json TEXT,
+                status TEXT DEFAULT 'pending', outcome_pct REAL);
             CREATE TABLE IF NOT EXISTS positions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 run_id TEXT, decision_id INTEGER, symbol TEXT, size_eur REAL,
@@ -67,6 +71,22 @@ class Journal:
                 symbol=r["symbol"], signals=Signals.from_dict(json.loads(r["signals_json"])),
                 outcome_pct=pnl_pct, entry_time=datetime.fromisoformat(r["entry_time"]),
                 exit_time=exit_time, source="paper", meta={"position_id": pos_id}))
+
+    def observe(self, c) -> None:
+        """Anota un candidato real (sin operar) para medir después su resultado y aprender."""
+        if not c.address or c.price_usd <= 0:
+            return
+        self.conn.execute(
+            "INSERT INTO observations(symbol,address,observed_at,price,signals_json) VALUES (?,?,?,?,?)",
+            (c.symbol, c.address, c.observed_at.isoformat(), c.price_usd, json.dumps(c.signals.to_dict())))
+        self.conn.commit()
+
+    def pending_observations(self) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM observations WHERE status='pending'").fetchall()
+
+    def resolve_observation(self, obs_id: int, outcome_pct: float) -> None:
+        self.conn.execute("UPDATE observations SET status='done', outcome_pct=? WHERE id=?", (outcome_pct, obs_id))
+        self.conn.commit()
 
     def open_positions(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM positions WHERE status='open' ORDER BY entry_time").fetchall()

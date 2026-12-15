@@ -21,6 +21,9 @@ class Signals:
     founder_active_on_x: bool = False
     dev_sold_pct: float = 0.0           # % del supply del dev vendido
     age_hours: float = 0.0
+    mint_authority: bool = False        # el creador aún puede emitir más tokens
+    freeze_authority: bool = False      # el creador puede congelar cuentas
+    rugged: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -39,6 +42,7 @@ class Candidate:
     chain: str = "solana"
     address: str = ""
     source: str = "mock"
+    meta_pair: str = ""                 # dirección del par/pool (para excluirlo de holders)
 
 
 @dataclass

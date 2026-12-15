@@ -78,3 +78,22 @@ def test_cli_smoke(tmp_path, capsys):
     assert main(["--db", db, "metrics"]) == 0
     out = capsys.readouterr().out
     assert "PAPER_BUY" in out and "win rate" in out
+
+
+def test_observation_becomes_real_memory(tmp_path, monkeypatch, capsys):
+    """scan anota candidatos; review con precio real los convierte en recuerdos 'observed'."""
+    from memtrader.ingestion import dexscreener as dx
+    from memtrader.models import Signals
+    import memtrader.cli as cli
+    past = datetime(2026, 1, 1)
+    cand = Candidate("OBS", past, Signals(narrative="x", holders=500, top10_holder_pct=20,
+                                         liquidity_usd=50_000), price_usd=1.0, address="ADDR")
+    monkeypatch.setattr(cli, "_live_source", lambda name: (type("S", (), {
+        "name": "fake", "fetch_candidates": lambda self, n: [cand]})(), []))
+    monkeypatch.setattr(dx.DexscreenerSource, "prices", lambda self, a: {"ADDR": 2.0})
+    db = str(tmp_path / "o.db")
+    assert main(["--db", db, "scan"]) == 0
+    assert main(["--db", db, "review", "--hold-hours", "1"]) == 0
+    agent, store = cli.build(Config(), db)
+    ms = [m for m in store.all() if m.source == "observed"]
+    assert len(ms) == 1 and 90 < ms[0].outcome_pct < 100  # x2 menos costes

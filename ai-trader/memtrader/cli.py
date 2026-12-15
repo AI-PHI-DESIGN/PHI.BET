@@ -103,7 +103,8 @@ def cmd_metrics(agent, store, args) -> None:
 def _live_source(name: str):
     from .ingestion.dexscreener import BirdeyeEnricher, DexscreenerSource
     from .ingestion.x_social import XSocialSource
-    enrichers = []
+    from .ingestion.rugcheck import RugCheckEnricher
+    enrichers: list = [RugCheckEnricher()]  # sin clave
     if name != "dexscreener":
         raise SystemExit(f"Fuente desconocida: {name}")
     for env_name, enr in (("BIRDEYE_API_KEY", BirdeyeEnricher()), ("X_BEARER_TOKEN", XSocialSource())):
@@ -117,8 +118,11 @@ def cmd_scan(agent, store, args) -> None:
     src, enrichers = _live_source(args.source)
     cands = src.fetch_candidates(args.limit)
     print(f"{len(cands)} candidatos reales de {src.name}. Enriquecedores: "
-          f"{', '.join(e.name for e in enrichers) or 'ninguno (holders/X desconocidos)'}")
-    if store.count() and all(m.source == "sample" for m in store.all()):
+          f"{', '.join(e.name for e in enrichers) or 'ninguno'}")
+    mems = store.all()
+    real = sum(1 for m in mems if m.source != "sample")
+    print(f"Memoria: {len(mems)} recuerdos ({real} reales).")
+    if mems and real == 0:
         print("AVISO: la memoria solo contiene datos SINTÉTICOS; estas decisiones no tienen valor predictivo.")
     print()
     for c in cands:
@@ -128,6 +132,8 @@ def cmd_scan(agent, store, args) -> None:
             except Exception as ex:  # noqa: BLE001
                 print(f"  ({e.name} falló para {c.symbol}: {type(ex).__name__})")
         d, pos = agent.act(c, "live")
+        if not args.no_observe:
+            agent.journal.observe(c)
         if args.verbose:
             print(d.narrative_text + "\n")
         else:
@@ -141,10 +147,23 @@ def cmd_review(agent, store, args) -> None:
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     due = [r for r in agent.journal.open_positions()
            if (now - datetime.fromisoformat(r["entry_time"])).total_seconds() >= args.hold_hours * 3600]
-    if not due:
-        print(f"No hay posiciones abiertas con más de {args.hold_hours} h.")
+    obs = [o for o in agent.journal.pending_observations()
+           if (now - datetime.fromisoformat(o["observed_at"])).total_seconds() >= args.hold_hours * 3600]
+    if not due and not obs:
+        print(f"Nada que revisar: ni posiciones ni observaciones con más de {args.hold_hours} h.")
         return
-    px = DexscreenerSource().prices([r["address"] for r in due if r["address"]])
+    px = DexscreenerSource().prices(list({r["address"] for r in [*due, *obs] if r["address"]}))
+    for o in obs:
+        exit_px = px.get(o["address"], 0.0)
+        _, pct = agent.executor.round_trip_pnl(100.0, o["price"], exit_px,
+                                               datetime.fromisoformat(o["observed_at"]), now)
+        agent.memory.add(TradeMemory(o["symbol"], Signals.from_dict(json.loads(o["signals_json"])), pct,
+                                     datetime.fromisoformat(o["observed_at"]), now, source="observed"))
+        agent.journal.resolve_observation(o["id"], pct)
+    if obs:
+        w = sum(1 for o in obs if px.get(o["address"], 0) > o["price"])
+        print(f"{len(obs)} observaciones convertidas en recuerdos reales (resultado neto de costes): "
+              f"{w} subieron, {len(obs) - w} bajaron o desaparecieron.")
     for r in due:
         exit_px = px.get(r["address"], 0.0)  # sin precio = token desaparecido → pérdida total
         pnl = agent.close(r["id"], r["size_eur"], r["entry_price"], exit_px,
@@ -209,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--source", default="dexscreener")
     sc.add_argument("--limit", type=int, default=20)
     sc.add_argument("-v", "--verbose", action="store_true")
+    sc.add_argument("--no-observe", action="store_true", help="no anotar candidatos para aprender después")
     rv = sub.add_parser("review", help="cerrar en papel posiciones abiertas con precio real")
     rv.add_argument("--hold-hours", type=float, default=24)
     args = p.parse_args(argv)

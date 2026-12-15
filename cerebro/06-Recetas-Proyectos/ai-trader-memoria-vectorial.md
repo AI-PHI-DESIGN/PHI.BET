@@ -31,13 +31,15 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - `ai-trader/`: código, `config.toml`, `.env.example`, `README.md`, `tests/`, `data/`.
 - Demo: AGENTX → PAPER_BUY; AGENTWHALE → WATCH (flag top10); WOOFMOON → SKIP (el x100 queda recortado); QTOAST → SKIP (sin memoria).
 - Backtest sintético: 13 operaciones, 69% win rate, +89 € frente a −104,50 € comprando todo. No es evidencia real.
-- Dexscreener conectado y verificado con la API real (comandos `scan` y `review`). Birdeye y X están preparados pero pendientes de clave.
+- Conectados y verificados con las APIs reales: Dexscreener (mercado) y RugCheck (holders, concentración sin pools, mint/freeze authority, rugged). Los dos son gratis y sin clave. Birdeye y X están preparados pero pendientes de clave.
 
 ## Conectar APIs reales (15-12-2026)
 1. El entorno Default bloquea esos hosts. Se creó el entorno personal `phi.bet`, que permite api.dexscreener.com, public-api.birdeye.so, api.x.com y api.anthropic.com.
 2. Dexscreener no necesita clave. Las claves de Birdeye (gratis en bds.birdeye.so, header `X-API-KEY`) y X (Bearer, de pago) se guardan como secretos del entorno, nunca en el código ni en el chat.
-3. Sin holders (sin Birdeye) se aplica el flag "desconocidos" → nunca compra. Con memoria solo sintética da 0 vecinos → SKIP. Es lo esperado.
-4. Para aprender de datos reales: `seed` no; ejecutar `scan` y `review --hold-hours 24` periódicamente.
+3. Birdeye dio "Something went wrong" al registrarse (fallo de su web). Alternativa: el RPC público de Solana, que bloquea `getTokenLargestAccounts` (429). Solución final: RugCheck (api.rugcheck.xyz), sin clave.
+4. Al calcular el top10 hay que excluir el pool/AMM (el par de Dexscreener, y `markets`/`knownAccounts` de RugCheck). Si no, sale ~76% falso.
+5. Arranque en frío: sin recuerdos no compra, así que la memoria nunca crecería. Solución: modo observación. `scan` anota todos los candidatos y `review` los convierte en recuerdos `observed` con su resultado real neto de costes.
+6. Uso: no ejecutar `seed`; `scan` cada hora y `review --hold-hours 24` diario.
 
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".

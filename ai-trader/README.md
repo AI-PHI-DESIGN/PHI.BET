@@ -80,12 +80,16 @@ python -m memtrader review --hold-hours 24  # cierra en papel con el precio real
 python -m memtrader metrics
 ```
 
-Ejecutando `scan` y `review` periódicamente, la memoria pasa de datos sintéticos a resultados reales en papel. Para empezar solo con memoria real, borra `data/memtrader.db` y no ejecutes `seed`. Mientras la memoria sea solo sintética, `scan` avisa de que sus decisiones no tienen valor predictivo.
+**Arranque en frío (modo observación).** Si el agente solo aprendiera de lo que compra, nunca empezaría: sin recuerdos no compra. Por eso `scan` anota *todos* los candidatos reales, sin operar, y `review` comprueba su precio real pasadas `--hold-hours` y los guarda como recuerdos `observed`, con fees y slippage descontados. Así la memoria aprende de ganadores y perdedores reales sin sesgo de selección. Usa `--no-observe` para desactivarlo.
+
+Ejecutando `scan` y `review` periódicamente (p. ej. `scan` cada hora y `review --hold-hours 24` una vez al día), la memoria pasa de datos sintéticos a resultados reales. Para empezar solo con memoria real, borra `data/memtrader.db` y no ejecutes `seed`. Mientras la memoria sea solo sintética, `scan` avisa de que sus decisiones no tienen valor predictivo.
 
 Fuentes. Copia `.env.example` a `.env` para las que llevan clave:
 
-- `DexscreenerSource` (**verificada con la API real**, 15-12-2026): API pública sin clave. Da precio, liquidez, volumen, edad del par y descripción del perfil, que se usa como narrativa. Si el perfil enlaza una cuenta de X, `founder_active_on_x` vale true; es solo un indicio, no actividad comprobada. No da holders: sin Birdeye quedan "desconocidos" y eso es un flag que impide comprar.
-- `BirdeyeEnricher` (no verificada, falta clave): `BIRDEYE_API_KEY`, para holders. La clave se consigue gratis en bds.birdeye.so.
+- `DexscreenerSource` (**verificada con la API real**, 15-12-2026): API pública sin clave. Da precio, liquidez, volumen, edad del par y descripción del perfil, que se usa como narrativa. Si el perfil enlaza una cuenta de X, `founder_active_on_x` vale true; es solo un indicio, no actividad comprobada. No da holders.
+- `RugCheckEnricher` (**verificada con la API real**, sin clave, activa por defecto): número total de holders; % del top10 *excluyendo* pools y AMMs (que si no lo inflarían); mint authority, freeze authority y `rugged`, que son flags duros. Si no hay datos on-chain, holders y concentración quedan "desconocidos", y eso también es un flag que impide comprar.
+- El RPC público de Solana (`api.mainnet-beta.solana.com`) bloquea `getTokenLargestAccounts` con 429 de forma sistemática, por eso se usa RugCheck.
+- `BirdeyeEnricher` (opcional, no verificada, falta clave): `BIRDEYE_API_KEY`, para holders como alternativa a RugCheck. La clave se consigue gratis en bds.birdeye.so.
 - `XSocialSource` (no verificada, requiere plan de pago de X): `X_BEARER_TOKEN`, para menciones, sentimiento por palabras clave y texto social.
 - `CEXSource`: interfaz preparada, sin implementar.
 

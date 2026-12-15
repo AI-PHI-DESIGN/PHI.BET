@@ -24,3 +24,19 @@ def test_parses_real_shape_and_keeps_most_liquid_pair(monkeypatch):
     assert c.signals.narrative == "agent mode is back" and c.signals.founder_active_on_x
     assert any("desconocidos" in f for f in risk_flags(c.signals, Config()))  # sin Birdeye no compra
     assert dx.DexscreenerSource().prices(["AAA"]) == {"AAA": 0.02}
+
+
+def test_rugcheck_excludes_pool_and_flags_authorities():
+    from memtrader.ingestion.rugcheck import RugCheckEnricher
+    from memtrader.models import Candidate, Signals
+    from datetime import datetime
+    rep = {"totalHolders": 526, "mintAuthority": "abc", "freezeAuthority": None, "rugged": False,
+           "markets": [{"pubkey": "MKT"}], "knownAccounts": {"AMM1": {"type": "AMM"}},
+           "topHolders": [{"owner": "POOL", "pct": 76.3}, {"owner": "AMM1", "pct": 5.0},
+                          {"owner": "w1", "pct": 3.4}, {"owner": "w2", "pct": 2.1}]}
+    c = Candidate("T", datetime(2026, 1, 1), Signals(holders=0, top10_holder_pct=100), meta_pair="POOL")
+    RugCheckEnricher.apply(c, rep, exclude={"POOL"})
+    assert c.signals.holders == 526 and c.signals.top10_holder_pct == 5.5
+    flags = risk_flags(c.signals, Config())
+    assert any("mint authority" in f for f in flags)
+    assert not any("desconocidos" in f for f in flags)

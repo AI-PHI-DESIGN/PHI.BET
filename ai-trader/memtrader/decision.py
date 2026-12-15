@@ -23,11 +23,17 @@ def risk_flags(s: Signals, cfg: Config) -> list[str]:
     if s.liquidity_usd < r.min_liquidity_usd:
         flags.append(f"liquidez {s.liquidity_usd:,.0f}$ < {r.min_liquidity_usd:,.0f}$")
     if s.holders == 0:
-        flags.append("holders y concentración desconocidos (falta Birdeye)")
+        flags.append("holders y concentración desconocidos (sin datos on-chain)")
     elif s.top10_holder_pct > r.max_top10_holder_pct:
         flags.append(f"top10 holders {s.top10_holder_pct:.0f}% > {r.max_top10_holder_pct:.0f}%")
     if 0 < s.holders < r.min_holders:
         flags.append(f"holders {s.holders} < {r.min_holders}")
+    if s.rugged:
+        flags.append("RugCheck marca el token como rugged")
+    if s.mint_authority:
+        flags.append("mint authority activa (pueden emitir más tokens)")
+    if s.freeze_authority:
+        flags.append("freeze authority activa (pueden congelar tu saldo)")
     if s.dev_sold_pct > 10:
         flags.append(f"dev ha vendido {s.dev_sold_pct:.0f}% del supply")
     return flags

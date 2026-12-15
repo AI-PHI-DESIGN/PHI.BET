@@ -40,10 +40,11 @@ class DexscreenerSource:
             out[addr] = Candidate(
                 symbol=p["baseToken"]["symbol"], observed_at=now, address=addr, chain=self.chain,
                 price_usd=float(p.get("priceUsd") or 0), source=self.name,
+                meta_pair=p.get("pairAddress", ""),
                 signals=Signals(narrative=desc[:80].lower(), social_text=desc.lower(),
                                 # proxy: el proyecto enlaza una cuenta de X (no implica actividad real)
                                 founder_active_on_x="twitter" in links or "x" in links,
-                                # holders/top10 desconocidos sin Birdeye → valores que disparan flags
+                                # holders/top10 desconocidos hasta enriquecer (RugCheck/Birdeye) → valores que disparan flags
                                 holders=0, top10_holder_pct=100.0,
                                 liquidity_usd=liq,
                                 volume_24h_usd=float((p.get("volume") or {}).get("h24") or 0),
