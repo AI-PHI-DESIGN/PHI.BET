@@ -157,12 +157,13 @@ def cmd_review(agent, store, args) -> None:
     if not obs and not pos:
         print("Nada que revisar.")
         return
-    px = DexscreenerSource().prices(list({r["address"] for r in [*obs, *pos] if r["address"]}))
+    ref = {**{o["address"]: o["price"] for o in obs}, **{r["address"]: r["entry_price"] for r in pos}}
+    px = DexscreenerSource().prices([a for a in ref if a], ref)
     stats: dict[str, int] = {}
     unreliable = 0
     for o in obs:
         t0, p = datetime.fromisoformat(o["observed_at"]), px.get(o["address"], 0.0)
-        if p is None:  # solo pares sin liquidez: precio no fiable, no se cierra con él
+        if p is None:  # par sin liquidez con salto absurdo: no se cierra con ese precio
             unreliable += 1
             if (now - t0).total_seconds() / 3600 >= 2 * ex.max_hold_hours:
                 agent.journal.discard_observation(o["id"])
@@ -186,7 +187,7 @@ def cmd_review(agent, store, args) -> None:
     for r in pos:
         t0, p = datetime.fromisoformat(r["entry_time"]), px.get(r["address"], 0.0)
         if p is None:
-            print(f"Posición {r['symbol']} sin precio fiable (solo pares sin liquidez): sigue abierta.")
+            print(f"Posición {r['symbol']} sin precio fiable (salto absurdo en par sin liquidez): sigue abierta.")
             continue
         agent.journal.mark("pos", r["id"], now, p)
         why = exit_reason(r["entry_price"], p, (now - t0).total_seconds() / 3600, ex)

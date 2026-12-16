@@ -62,11 +62,13 @@ def test_geckoterminal_parses_filters_dust_and_dedupes(monkeypatch):
     assert c.signals.mcap_usd == 300000 and c.signals.holders == 0
 
 
-def test_prices_ignore_pairs_without_liquidity(monkeypatch):
-    # Caso real: par de pumpswap con liquidez 0 y precio 1.700 veces mayor que el real.
+def test_prices_flag_absurd_jumps_on_pairs_without_liquidity(monkeypatch):
+    # Caso real: GEN, par de pumpswap con liquidez 0 y precio 1.585 veces el de entrada.
     pairs = [{"baseToken": {"address": "GEN"}, "priceUsd": "0.1382", "liquidity": {"usd": 0}},
-             {"baseToken": {"address": "BBB"}, "priceUsd": "0.5", "liquidity": {}},
+             {"baseToken": {"address": "OK0"}, "priceUsd": "0.00005", "liquidity": {}},
              {"baseToken": {"address": "CCC"}, "priceUsd": "0.03", "liquidity": {"usd": 0}},
              {"baseToken": {"address": "CCC"}, "priceUsd": "0.00008", "liquidity": {"usd": 9000}}]
     monkeypatch.setattr(dx, "http_json", lambda url, headers=None, timeout=10: pairs)
-    assert dx.DexscreenerSource().prices(["GEN", "BBB", "CCC"]) == {"GEN": None, "BBB": None, "CCC": 0.00008}
+    ref = {"GEN": 0.0000872, "OK0": 0.00006, "CCC": 0.00007}
+    assert dx.DexscreenerSource().prices(["GEN", "OK0", "CCC"], ref) == {
+        "GEN": None, "OK0": 0.00005, "CCC": 0.00008}

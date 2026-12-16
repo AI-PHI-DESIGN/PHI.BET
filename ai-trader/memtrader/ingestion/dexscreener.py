@@ -57,27 +57,31 @@ class DexscreenerSource:
         return list(out.values())
 
 
-    def prices(self, addresses: list[str]) -> dict[str, float | None]:
+    def prices(self, addresses: list[str], ref: dict[str, float] | None = None,
+               max_jump: float = 100.0) -> dict[str, float | None]:
         """Precio actual (par más líquido) por dirección, para cerrar posiciones en papel.
 
         - Token que no aparece → no está en el resultado (`review` lo trata como desaparecido).
-        - Token que solo tiene pares con liquidez 0 → `None` (precio NO fiable). Dexscreener da
-          liquidez 0 a muchos pares de pumpswap; a veces su precio es correcto y a veces absurdo
-          (visto +150.000 % en 30 min), así que no se usa para cerrar ni se inventa nada."""
-        out: dict[str, tuple[float, float]] = {}
-        seen: set[str] = set()
+        - Se prefieren los pares con liquidez. Dexscreener da liquidez 0 a muchos pares de
+          pumpswap: su precio suele ser correcto, pero a veces es absurdo (visto +150.000 % en
+          30 min). Si solo hay pares sin liquidez y el precio se aleja más de `max_jump` veces
+          del de referencia (`ref`, el de entrada), se devuelve `None`: precio no fiable."""
+        best: dict[str, tuple[float, float]] = {}
         for i in range(0, len(addresses), 30):
             for p in http_json(f"{self.BASE}/tokens/v1/{self.chain}/{','.join(addresses[i:i+30])}"):
                 a = p["baseToken"]["address"]
-                seen.add(a)
                 liq = float((p.get("liquidity") or {}).get("usd") or 0)
-                if liq <= 0:
-                    continue
-                if a not in out or liq > out[a][1]:
-                    out[a] = (float(p.get("priceUsd") or 0), liq)
-        res: dict[str, float | None] = {a: v[0] for a, v in out.items()}
-        res.update({a: None for a in seen - out.keys()})
-        return res
+                price = float(p.get("priceUsd") or 0)
+                if a not in best or liq > best[a][1]:
+                    best[a] = (price, liq)
+        out: dict[str, float | None] = {}
+        for a, (price, liq) in best.items():
+            r = (ref or {}).get(a, 0.0)
+            if liq <= 0 and r > 0 and price > 0 and not 1 / max_jump <= price / r <= max_jump:
+                out[a] = None
+            else:
+                out[a] = price
+        return out
 
 
 class BirdeyeEnricher:

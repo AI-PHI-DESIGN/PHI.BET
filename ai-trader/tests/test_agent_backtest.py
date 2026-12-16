@@ -90,7 +90,7 @@ def test_observation_becomes_real_memory(tmp_path, monkeypatch, capsys):
                                          liquidity_usd=50_000), price_usd=1.0, address="ADDR")
     monkeypatch.setattr(cli, "_live_source", lambda name: (type("S", (), {
         "name": "fake", "fetch_candidates": lambda self, n: [cand]})(), []))
-    monkeypatch.setattr(dx.DexscreenerSource, "prices", lambda self, a: {"ADDR": 2.0})
+    monkeypatch.setattr(dx.DexscreenerSource, "prices", lambda self, a, ref=None: {"ADDR": 2.0})
     db = str(tmp_path / "o.db")
     assert main(["--db", db, "scan"]) == 0
     assert main(["--db", db, "review"]) == 0  # x2 → take-profit
