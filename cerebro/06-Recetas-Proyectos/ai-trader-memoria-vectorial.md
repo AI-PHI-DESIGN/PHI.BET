@@ -117,5 +117,12 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Panel: sección «Duelo» (P1 actual contra P2 sombra), columna Sombra en el registro de jugadas y la tabla de posiciones de la sombra. `metrics` separa los dos agentes.
 - Estilo del panel: recreativa de neón (laberinto con una oveja negra pixelada; cada punto es un token abierto). Diseño propio, sin copiar personajes de Pac-Man.
 
+## Presencia social gratuita, sin API de X (16-12-2026)
+- El usuario no tiene la API de pago de X (el plan gratuito no sirve para buscar y rascar la web va contra sus normas).
+- Sustituto gratuito: el perfil de Dexscreener (`tokens/v1`, campo `info` y `boosts`). Por token: enlaza X, si es una cuenta propia o un post ajeno, Telegram, web, imagen y boosts pagados. Función `social_info()` en ingestion/dexscreener.py; `scan` la aplica a todos los candidatos (Dexscreener y GeckoTerminal) en una petición por cada 30 tokens.
+- Se guarda en las señales (nuevos campos de `Signals`), así que entra en los recuerdos. Solo la usa el agente en sombra, como cifras para comparar (no como filtros), cuando haya ≥50 recuerdos con ella; lo desconocido se imputa con la media. El agente actual no cambia (su embedding conserva la dimensión).
+- Primera prueba real: de 33 tokens, 23 enlazan X (11 a cuenta propia), 15 web, 23 imagen, 0 Telegram, 0 boosts.
+- Si algún día hay API de X de pago: guardar `X_BEARER_TOKEN` como secreto del entorno; el código (XSocialSource) ya está.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".

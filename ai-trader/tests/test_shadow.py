@@ -37,3 +37,20 @@ def test_shadow_safety_veto_and_rug_lookalikes():
     sa = _agent()
     assert sa.evaluate(_cand(ai_signals(lp_locked_pct=100, mint_authority=True))).action is not Action.PAPER_BUY
     assert sa.evaluate(_cand(rug_signals(narrative="otro"))).action is Action.SKIP
+
+
+def test_social_features_only_when_enough_known():
+    from memtrader.shadow import social_features
+    from tests.helpers import ai_signals as a
+    assert social_features(a()) is None
+    f = social_features(a(socials_known=True, has_x=True, x_account=True, boosts_active=9))
+    assert f[:2] == [1.0, 1.0] and abs(f[-1] - 1.0) < 1e-9
+    sa = _agent()  # 16 recuerdos sin presencia social: no se usa y no rompe nada
+    assert len(sa.neighbors(a(socials_known=True, has_x=True), T0 + timedelta(days=30))) == 8
+
+
+def test_x_account_detection():
+    from memtrader.ingestion.dexscreener import _x_account
+    assert _x_account("https://x.com/threestrangersx?s=11")
+    assert not _x_account("https://x.com/Dexerto/status/2133162917289697592")
+    assert not _x_account("https://x.com/i/communities/1966790767134822565")

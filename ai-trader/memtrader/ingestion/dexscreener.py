@@ -84,6 +84,38 @@ class DexscreenerSource:
         return out
 
 
+def _x_account(url: str) -> bool:
+    import re
+    m = re.match(r"https?://(?:www\.)?(?:x|twitter)\.com/([^/?#]+)/?(?:[?#].*)?$", url.strip())
+    return bool(m) and m.group(1).lower() not in {"i", "home", "search", "intent", "share"}
+
+
+def social_info(addresses: list[str], chain: str = "solana") -> dict[str, dict]:
+    """Presencia social gratuita desde el perfil de Dexscreener (sin API de X).
+
+    Devuelve por dirección: has_x, x_account, has_telegram, has_website, has_image, boosts_active
+    y socials_known=True. Un token sin perfil sale con todo a False (eso también es información)."""
+    out: dict[str, dict] = {}
+    for i in range(0, len(addresses), 30):
+        for p in http_json(f"{DexscreenerSource.BASE}/tokens/v1/{chain}/{','.join(addresses[i:i+30])}"):
+            a = p["baseToken"]["address"]
+            info = p.get("info") or {}
+            socials = info.get("socials") or []
+            xs = [s.get("url", "") for s in socials if (s.get("type") or "").lower() in ("twitter", "x")]
+            cur = out.setdefault(a, {"socials_known": True, "has_x": False, "x_account": False, "has_telegram": False,
+                                     "has_website": False, "has_image": False, "boosts_active": 0})
+            cur["has_x"] |= bool(xs)
+            cur["x_account"] |= any(_x_account(u) for u in xs)
+            cur["has_telegram"] |= any((s.get("type") or "").lower() == "telegram" for s in socials)
+            cur["has_website"] |= bool(info.get("websites"))
+            cur["has_image"] |= bool(info.get("imageUrl"))
+            cur["boosts_active"] = max(cur["boosts_active"], int((p.get("boosts") or {}).get("active") or 0))
+    for a in addresses:  # sin pares en Dexscreener: consultado, sin presencia
+        out.setdefault(a, {"socials_known": True, "has_x": False, "x_account": False, "has_telegram": False,
+                           "has_website": False, "has_image": False, "boosts_active": 0})
+    return out
+
+
 class BirdeyeEnricher:
     """Añade holders y concentración top10 vía Birdeye (requiere BIRDEYE_API_KEY)."""
     name = "birdeye"

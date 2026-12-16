@@ -131,6 +131,13 @@ def cmd_scan(agent, store, args) -> None:
     if mems and real == 0:
         print("AVISO: la memoria solo contiene datos SINTÉTICOS; estas decisiones no tienen valor predictivo.")
     print()
+    try:  # presencia social gratuita (Dexscreener); si falla, se sigue sin ella
+        from dataclasses import replace
+        from .ingestion.dexscreener import social_info
+        soc = social_info([c.address for c in cands if c.address])
+        cands = [replace(c, signals=replace(c.signals, **soc[c.address])) if c.address in soc else c for c in cands]
+    except Exception as ex:  # noqa: BLE001
+        print(f"  (presencia social no disponible: {type(ex).__name__})")
     from .shadow import ShadowAgent
     shadow, shadow_counts = ShadowAgent(agent.cfg, store, agent.journal), {}
     for c in cands:

@@ -13,6 +13,8 @@ Cambios del v2:
    (liquidez, holders, top10, insiders, momentum…) ya están dentro de la comparación.
 4. Sus posiciones en papel van con run_id="sombra" y NO crean recuerdos al cerrarse (el mismo
    token ya entra en la memoria como observación), así no se duplica nada.
+5. Presencia social gratuita (X/Telegram/web/imagen/boosts del perfil de Dexscreener): entra en la
+   comparación cuando haya al menos 50 recuerdos que la tengan; lo desconocido se imputa con la media.
 """
 from __future__ import annotations
 
@@ -45,6 +47,7 @@ class ShadowCfg:
     min_win_ratio: float = 0.375    # 3 de 8: la base es ~17 % de ganadores
     max_open: int = 3
     max_per_day: int = 5
+    min_social_known: int = 50      # recuerdos con presencia social antes de usarla al comparar
 
 
 def safety_flags(s: Signals, cfg: Config) -> list[str]:
@@ -60,12 +63,26 @@ def safety_flags(s: Signals, cfg: Config) -> list[str]:
     return out
 
 
+def social_features(s: Signals) -> list[float] | None:
+    """Presencia social gratuita (perfil de Dexscreener). None = no se consultó."""
+    if not s.socials_known:
+        return None
+    return [float(s.has_x), float(s.x_account), float(s.has_telegram), float(s.has_website),
+            float(s.has_image), math.log10(1 + max(0, s.boosts_active))]
+
+
+def _base(s: Signals) -> list[float]:
+    return [x for i, x in enumerate(numeric_features(s)) if i not in NO_X]
+
+
 class ShadowAgent:
     def __init__(self, cfg: Config, store: SQLiteMemoryStore, journal: Journal, scfg: ShadowCfg | None = None):
         self.cfg, self.store, self.journal, self.s = cfg, store, journal, scfg or ShadowCfg()
 
-    def _vec(self, sig: Signals, mu: list[float], sd: list[float]) -> list[float]:
-        f = [x for i, x in enumerate(numeric_features(sig)) if i not in NO_X]
+    def _vec(self, sig: Signals, mu: list[float], sd: list[float], soc_mu: list[float] | None) -> list[float]:
+        f = _base(sig)
+        if soc_mu is not None:  # lo desconocido se imputa con la media de lo conocido (z = 0)
+            f += social_features(sig) or soc_mu
         z = [(x - m) / d for x, m, d in zip(f, mu, sd)]
         text = [0.0] * self.s.text_dim
         for tok in _tokens(f"{sig.narrative} {sig.social_text}"):
@@ -77,11 +94,13 @@ class ShadowAgent:
         past = [m for m in self.store.all() if m.source in REAL and m.exit_time < before]
         if len(past) < self.s.min_neighbors:
             return []
-        feats = [[x for i, x in enumerate(numeric_features(m.signals)) if i not in NO_X] for m in past]
+        known = [f for f in (social_features(m.signals) for m in past) if f is not None]
+        soc_mu = [st.mean(c) for c in zip(*known)] if len(known) >= self.s.min_social_known else None
+        feats = [_base(m.signals) + ((social_features(m.signals) or soc_mu) if soc_mu else []) for m in past]
         mu = [st.mean(c) for c in zip(*feats)]
         sd = [st.pstdev(c) or 1.0 for c in zip(*feats)]
-        q = self._vec(sig, mu, sd)
-        scored = [(1.0 / (1.0 + math.dist(q, self._vec(m.signals, mu, sd))), m) for m in past]
+        q = self._vec(sig, mu, sd, soc_mu)
+        scored = [(1.0 / (1.0 + math.dist(q, self._vec(m.signals, mu, sd, soc_mu))), m) for m in past]
         scored.sort(key=lambda t: t[0], reverse=True)
         return [Neighbor(m, sim) for sim, m in scored[: self.s.k]]
 

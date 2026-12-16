@@ -33,6 +33,14 @@ class Signals:
     # on-chain (RugCheck); -1 = desconocido
     lp_locked_pct: float = -1.0
     insiders_detected: int = 0
+    # presencia social gratuita (perfil de Dexscreener); socials_known=False = no se consultó
+    socials_known: bool = False
+    has_x: bool = False                 # enlaza algo de X (cuenta, post o comunidad)
+    x_account: bool = False             # ese enlace es una cuenta propia, no un post ajeno
+    has_telegram: bool = False
+    has_website: bool = False
+    has_image: bool = False
+    boosts_active: int = 0              # boosts pagados en Dexscreener ahora mismo
 
     @property
     def buy_share_h1(self) -> float:
