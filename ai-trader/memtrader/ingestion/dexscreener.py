@@ -57,22 +57,27 @@ class DexscreenerSource:
         return list(out.values())
 
 
-    def prices(self, addresses: list[str]) -> dict[str, float]:
+    def prices(self, addresses: list[str]) -> dict[str, float | None]:
         """Precio actual (par más líquido) por dirección, para cerrar posiciones en papel.
 
-        Los pares sin liquidez se ignoran: Dexscreener les da precios absurdos (vistos +150.000 %
-        en 30 min) y además no se puede vender en ellos. Si un token solo tiene pares sin
-        liquidez, no sale en el resultado y `review` lo trata como desaparecido."""
+        - Token que no aparece → no está en el resultado (`review` lo trata como desaparecido).
+        - Token que solo tiene pares con liquidez 0 → `None` (precio NO fiable). Dexscreener da
+          liquidez 0 a muchos pares de pumpswap; a veces su precio es correcto y a veces absurdo
+          (visto +150.000 % en 30 min), así que no se usa para cerrar ni se inventa nada."""
         out: dict[str, tuple[float, float]] = {}
+        seen: set[str] = set()
         for i in range(0, len(addresses), 30):
             for p in http_json(f"{self.BASE}/tokens/v1/{self.chain}/{','.join(addresses[i:i+30])}"):
                 a = p["baseToken"]["address"]
+                seen.add(a)
                 liq = float((p.get("liquidity") or {}).get("usd") or 0)
                 if liq <= 0:
                     continue
                 if a not in out or liq > out[a][1]:
                     out[a] = (float(p.get("priceUsd") or 0), liq)
-        return {a: v[0] for a, v in out.items()}
+        res: dict[str, float | None] = {a: v[0] for a, v in out.items()}
+        res.update({a: None for a in seen - out.keys()})
+        return res
 
 
 class BirdeyeEnricher:

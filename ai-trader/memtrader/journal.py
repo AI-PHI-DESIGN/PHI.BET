@@ -92,6 +92,11 @@ class Journal:
         self.conn.execute("UPDATE observations SET status='done', outcome_pct=? WHERE id=?", (outcome_pct, obs_id))
         self.conn.commit()
 
+    def discard_observation(self, obs_id: int) -> None:
+        """Observación sin precio fiable demasiado tiempo: se descarta sin crear recuerdo."""
+        self.conn.execute("UPDATE observations SET status='discarded' WHERE id=?", (obs_id,))
+        self.conn.commit()
+
     def mark(self, kind: str, ref_id: int, t: datetime, price: float) -> None:
         self.conn.execute("INSERT INTO price_marks VALUES (?,?,?,?)", (kind, ref_id, t.isoformat(), price))
         self.conn.commit()

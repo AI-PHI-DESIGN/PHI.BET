@@ -69,4 +69,4 @@ def test_prices_ignore_pairs_without_liquidity(monkeypatch):
              {"baseToken": {"address": "CCC"}, "priceUsd": "0.03", "liquidity": {"usd": 0}},
              {"baseToken": {"address": "CCC"}, "priceUsd": "0.00008", "liquidity": {"usd": 9000}}]
     monkeypatch.setattr(dx, "http_json", lambda url, headers=None, timeout=10: pairs)
-    assert dx.DexscreenerSource().prices(["GEN", "BBB", "CCC"]) == {"CCC": 0.00008}
+    assert dx.DexscreenerSource().prices(["GEN", "BBB", "CCC"]) == {"GEN": None, "BBB": None, "CCC": 0.00008}
