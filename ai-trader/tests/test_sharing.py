@@ -64,3 +64,20 @@ def test_panel_builds_from_db(tmp_path):
     d = _json.loads(out.read_text())
     assert set(d) == {"resumen", "decisiones", "abiertas", "cerradas", "serie", "filtros", "comparacion", "sombra"}
     assert d["resumen"][0]["recuerdos_reales"] == 0
+
+
+def test_votes_import_and_p3(tmp_path):
+    import json as _json
+    from memtrader.cli import main
+    db, out = str(tmp_path / "v.db"), tmp_path / "panel.json"
+    d = tmp_path / "votos" / "data"
+    d.mkdir(parents=True)
+    (d / "A1.json").write_text(_json.dumps({"id": "A1", "data": {"address": "A1", "token": "AAA", "voto": "compra",
+                                            "decidido": "2026-12-16T12:00:00", "t": "2026-12-16T12:30:00Z"}}))
+    (d / "B2.json").write_text(_json.dumps({"address": "B2", "voto": "pasa", "decidido": "2026-12-16T12:00:00",
+                                            "t": "2026-12-16T18:00:00Z"}))  # tarde: no cuenta en P3
+    (d / "bad.json").write_text("{}")
+    assert main(["--db", db, "import-votes", str(tmp_path / "votos")]) == 0
+    assert main(["--db", db, "panel", "--out", str(out)]) == 0
+    p3 = [r for r in _json.loads(out.read_text())["comparacion"] if r["agente"] == "Tú"][0]
+    assert p3["compras"] == 1 and p3["descartes"] == 0

@@ -22,6 +22,8 @@ class Journal:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 symbol TEXT, address TEXT, observed_at TEXT, price REAL, signals_json TEXT,
                 status TEXT DEFAULT 'pending', outcome_pct REAL);
+            CREATE TABLE IF NOT EXISTS votes (
+                address TEXT PRIMARY KEY, symbol TEXT, vote TEXT, decision_time TEXT, vote_time TEXT);
             CREATE TABLE IF NOT EXISTS price_marks (
                 kind TEXT, ref_id INTEGER, t TEXT, price REAL);
             CREATE TABLE IF NOT EXISTS positions (
@@ -41,7 +43,8 @@ class Journal:
             "INSERT INTO decisions(run_id,symbol,observed_at,candidate_json,memory_ids,similarities,"
             "score,action,risk_flags,reasons,position_eur,narrative) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, c.symbol, c.observed_at.isoformat(),
-             json.dumps({"price_usd": c.price_usd, "source": c.source, "signals": c.signals.to_dict()}),
+             json.dumps({"price_usd": c.price_usd, "source": c.source, "address": c.address,
+                         "signals": c.signals.to_dict()}),
              json.dumps([n.memory.id for n in d.neighbors]),
              json.dumps([round(n.similarity, 4) for n in d.neighbors]),
              d.score, d.action.value, json.dumps(d.risk_flags, ensure_ascii=False),

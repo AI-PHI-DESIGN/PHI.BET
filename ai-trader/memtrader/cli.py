@@ -236,6 +236,31 @@ def cmd_panel(agent, store, args) -> None:
           f"{len(data['cerradas'])} cerradas).")
 
 
+def cmd_import_votes(agent, store, args) -> None:
+    """Importa los votos del panel (archivos JSON guardados con ArtifactData out_dir).
+    Cada voto: address, token, voto ("compra"/"pasa"), decidido (ISO) y t (ISO, cuándo votó)."""
+    import glob
+    n = bad = 0
+    files = [f for d in args.paths for f in (glob.glob(f"{d}/**/*.json", recursive=True) if Path(d).is_dir() else [d])]
+    for f in files:
+        try:
+            doc = json.loads(Path(f).read_text(encoding="utf-8"))
+            v = doc.get("data", doc)
+            addr, vote = str(v["address"])[:64], str(v["voto"])
+            if vote not in ("compra", "pasa") or not addr:
+                raise ValueError(vote)
+            dt, vt = datetime.fromisoformat(str(v["decidido"])[:26]), datetime.fromisoformat(str(v["t"]).replace("Z", "")[:26])
+            agent.journal.conn.execute(
+                "INSERT INTO votes(address,symbol,vote,decision_time,vote_time) VALUES (?,?,?,?,?) "
+                "ON CONFLICT(address) DO UPDATE SET vote=excluded.vote, vote_time=excluded.vote_time",
+                (addr, str(v.get("token", ""))[:32], vote, dt.isoformat(), vt.isoformat()))
+            n += 1
+        except Exception:  # noqa: BLE001
+            bad += 1
+    agent.journal.conn.commit()
+    print(f"Votos importados: {n} (inválidos: {bad}).")
+
+
 def cmd_demo(cfg: Config, args) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         agent, store = build(cfg, str(Path(tmp) / "demo.db"))
@@ -301,6 +326,8 @@ def main(argv: list[str] | None = None) -> int:
     rv = sub.add_parser("review", help="cerrar en papel posiciones abiertas con precio real")
     rv.add_argument("--hold-hours", type=float, default=None,
                     help="sobrescribe exits.max_hold_hours (por defecto, el de config.toml)")
+    iv = sub.add_parser("import-votes", help="importa los votos del panel (P3)")
+    iv.add_argument("paths", nargs="+")
     pn = sub.add_parser("panel", help="genera el JSON del panel en vivo (solo lee la BD)")
     pn.add_argument("--out", required=True)
     args = p.parse_args(argv)
@@ -312,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     agent, store = build(cfg, args.db or cfg.general.db_path)
     {"seed": cmd_seed, "add-trade": cmd_add_trade, "import-trades": cmd_import, "evaluate": cmd_evaluate,
      "paper": cmd_paper, "metrics": cmd_metrics,
-     "scan": cmd_scan, "review": cmd_review, "panel": cmd_panel,
+     "scan": cmd_scan, "review": cmd_review, "panel": cmd_panel, "import-votes": cmd_import_votes,
      "export-memories": cmd_export, "import-memories": cmd_import_shared}[args.cmd](agent, store, args)
     return 0
 

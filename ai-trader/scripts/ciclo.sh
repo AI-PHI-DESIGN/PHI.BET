@@ -72,6 +72,8 @@ else
 fi
 
 # 5. Métricas y datos del panel en vivo (los sube la tarea programada al artifact)
+VOTOS=${VOTOS_DIR:-/tmp/oveja-votos}
+if [ -d "$VOTOS" ]; then mt import-votes "$VOTOS" >"$TMP/votos.txt" 2>&1 || ERRORES+=("no se pudieron importar los votos"); fi
 mt metrics >"$TMP/metrics.txt" 2>&1
 PANEL=${PANEL_OUT:-/tmp/oveja-panel.json}
 mt panel --out "$PANEL" >/dev/null 2>&1 || ERRORES+=("no se pudo generar el panel")
@@ -96,7 +98,7 @@ grep -E "^(PAPER_BUY|WATCH)" "$S" || true
 if grep -qE "^PAPER_BUY|sombra v2: PAPER_BUY" "$S"; then echo "COMPRA EN PAPEL: $(grep -E "^PAPER_BUY|sombra v2: PAPER_BUY" "$S" | sed "s/^ *//" | tr "\n" ";")"; fi
 echo "Compartir: $COMP"
 grep -E "^==|Decisiones|Operaciones cerradas|PnL total|Bankroll" "$TMP/metrics.txt"
-echo "Panel: $PANEL"
+echo "Panel: $PANEL $(cat "$TMP/votos.txt" 2>/dev/null)"
 echo "Git: phi.bet $(git status -sb | head -1 | sed 's/## //') | oveja-negra $(git -C "$OVEJA" status -sb 2>/dev/null | head -1 | sed 's/## //')"
 if [ ${#ERRORES[@]} -gt 0 ]; then echo "ERRORES:"; printf -- '- %s\n' "${ERRORES[@]}"; exit 1; fi
 rm -rf "$TMP"

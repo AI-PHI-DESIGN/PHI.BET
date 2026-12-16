@@ -89,10 +89,15 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
                   for r in q("SELECT symbol, observed_at, action, reasons FROM decisions "
                              "WHERE run_id='sombra' ORDER BY id DESC LIMIT 400")}
     decisiones = []
+    obs_addr = {(r["symbol"], r["observed_at"]): r["address"] for r in
+                q("SELECT symbol, observed_at, address FROM observations ORDER BY id DESC LIMIT 2000")}
     for d in dec[:80]:
         flags = json.loads(d["risk_flags"] or "[]")
-        sig = json.loads(d["candidate_json"] or "{}").get("signals", {})
+        cj = json.loads(d["candidate_json"] or "{}")
+        sig = cj.get("signals", {})
         decisiones.append({"hora": d["observed_at"][:16], "token": d["symbol"], "accion": d["action"],
+                           "address": cj.get("address") or obs_addr.get((d["symbol"], d["observed_at"]), ""),
+                           "decidido": d["observed_at"],
                            "sombra": sombra_dec.get((d["symbol"], d["observed_at"]), ("", ""))[0],
                            "motivo_sombra": sombra_dec.get((d["symbol"], d["observed_at"]), ("", ""))[1]
                                .replace("v2: ", "")[:110],
@@ -135,6 +140,16 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
         comparacion.append({"agente": name, "compras": acts.get("PAPER_BUY", 0), "vigilados": acts.get("WATCH", 0),
                             "descartes": acts.get("SKIP", 0), "abiertas": sum(1 for p in pos if p["status"] == "open"),
                             "cerradas": len(cl), "ganadas": sum(1 for x in cl if x > 0), "pnl_eur": round(sum(cl), 2)})
+    # P3: los votos del usuario. Solo cuentan los emitidos hasta 2 h después de la decisión (sin mirar el futuro).
+    votos = q("SELECT v.vote, o.status, o.outcome_pct FROM votes v LEFT JOIN observations o ON o.address = v.address "
+              "WHERE julianday(v.vote_time) - julianday(v.decision_time) <= 2.0/24")
+    pos_eur = round(bankroll * 0.02, 2)
+    compra = [v for v in votos if v["vote"] == "compra"]
+    cerr = [v["outcome_pct"] for v in compra if v["status"] == "done" and v["outcome_pct"] is not None]
+    comparacion.append({"agente": "Tú", "compras": len(compra), "vigilados": 0,
+                        "descartes": sum(1 for v in votos if v["vote"] == "pasa"),
+                        "abiertas": sum(1 for v in compra if v["status"] == "pending"), "cerradas": len(cerr),
+                        "ganadas": sum(1 for x in cerr if x > 0), "pnl_eur": round(sum(pos_eur * x / 100 for x in cerr), 2)})
     sombra = [{"token": r["symbol"], "entrada": r["entry_time"][:16], "estado": "Abierta" if r["status"] == "open" else "Cerrada",
                "salida": (r["exit_time"] or "")[:16], "pnl_eur": round(r["pnl_eur"], 2) if r["pnl_eur"] is not None else None,
                "pnl_pct": round(r["pnl_pct"], 1) if r["pnl_pct"] is not None else None}
