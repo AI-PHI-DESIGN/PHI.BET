@@ -209,6 +209,14 @@ def cmd_import_shared(agent, store, args) -> None:
         print(f"{f}: {import_memories(store, f).render()}")
 
 
+def cmd_panel(agent, store, args) -> None:
+    from .panel import build_panel
+    data = build_panel(store.conn, agent.cfg.general.bankroll_eur)
+    Path(args.out).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Panel: {args.out} ({len(data['decisiones'])} decisiones, {len(data['abiertas'])} abiertas, "
+          f"{len(data['cerradas'])} cerradas).")
+
+
 def cmd_demo(cfg: Config, args) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         agent, store = build(cfg, str(Path(tmp) / "demo.db"))
@@ -274,6 +282,8 @@ def main(argv: list[str] | None = None) -> int:
     rv = sub.add_parser("review", help="cerrar en papel posiciones abiertas con precio real")
     rv.add_argument("--hold-hours", type=float, default=None,
                     help="sobrescribe exits.max_hold_hours (por defecto, el de config.toml)")
+    pn = sub.add_parser("panel", help="genera el JSON del panel en vivo (solo lee la BD)")
+    pn.add_argument("--out", required=True)
     args = p.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -283,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
     agent, store = build(cfg, args.db or cfg.general.db_path)
     {"seed": cmd_seed, "add-trade": cmd_add_trade, "import-trades": cmd_import, "evaluate": cmd_evaluate,
      "paper": cmd_paper, "metrics": cmd_metrics,
-     "scan": cmd_scan, "review": cmd_review,
+     "scan": cmd_scan, "review": cmd_review, "panel": cmd_panel,
      "export-memories": cmd_export, "import-memories": cmd_import_shared}[args.cmd](agent, store, args)
     return 0
 

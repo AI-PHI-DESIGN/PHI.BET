@@ -71,8 +71,10 @@ else
   ERRORES+=("$COMP")
 fi
 
-# 5. Métricas
+# 5. Métricas y datos del panel en vivo (los sube la tarea programada al artifact)
 mt metrics >"$TMP/metrics.txt" 2>&1
+PANEL=${PANEL_OUT:-/tmp/oveja-panel.json}
+mt panel --out "$PANEL" >/dev/null 2>&1 || ERRORES+=("no se pudo generar el panel")
 
 # 6. Guardar la memoria en phi.bet
 if [ -n "$(git status --porcelain "ai-trader/$DB")" ]; then
@@ -93,6 +95,7 @@ echo "Flags: $(grep -oE 'liquidez [0-9,]+\$ < |insiders|cuchillo|holders [0-9]+ 
 grep -E "^(PAPER_BUY|WATCH)" "$S" || true
 echo "Compartir: $COMP"
 grep -E "Decisiones|Operaciones cerradas|PnL total|Bankroll" "$TMP/metrics.txt"
+echo "Panel: $PANEL"
 echo "Git: phi.bet $(git status -sb | head -1 | sed 's/## //') | oveja-negra $(git -C "$OVEJA" status -sb 2>/dev/null | head -1 | sed 's/## //')"
 if [ ${#ERRORES[@]} -gt 0 ]; then echo "ERRORES:"; printf -- '- %s\n' "${ERRORES[@]}"; exit 1; fi
 rm -rf "$TMP"

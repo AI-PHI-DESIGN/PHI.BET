@@ -54,3 +54,13 @@ def test_imported_memories_respect_lookahead(tmp_path):
     import_memories(b, f)
     assert b.search(ai_signals(), 5, 0.5, before=T + timedelta(hours=1)) == []   # aún no cerrada
     assert len(b.search(ai_signals(), 5, 0.5, before=T + timedelta(days=2))) == 1
+
+
+def test_panel_builds_from_db(tmp_path):
+    from memtrader.cli import main
+    import json as _json
+    db, out = str(tmp_path / "p.db"), tmp_path / "panel.json"
+    assert main(["--db", db, "panel", "--out", str(out)]) == 0
+    d = _json.loads(out.read_text())
+    assert set(d) == {"resumen", "decisiones", "abiertas", "cerradas", "serie", "filtros"}
+    assert d["resumen"][0]["recuerdos_reales"] == 0

@@ -102,5 +102,13 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Comprobar siempre un cambio de datos con una ejecución real antes de dejarlo en automático.
 - Pendiente: la revisión del 22-12 (trig_01DH9fYVmqjwHTJmMkCB5dS1) vigila las tareas antiguas apagadas; solo se puede cambiar desde su propia conversación.
 
+## Panel en vivo (16-12-2026)
+- Panel «Oveja Negra en vivo» (artifact de tipo Data/Dashboard): https://claude.ai/artifact/8ZTQvM5ie1zjAXjZisHwxC
+- Muestra: titular del último escaneo, recuerdos reales, % ganadores, tokens en observación, posiciones en papel, resultado en papel, «lo que se mueve ahora» (variación de cada token abierto), últimas decisiones con su motivo, crecimiento de la memoria, filtros que más descartan (24 h) y últimos resultados.
+- Datos: `memtrader panel --out f.json` (memtrader/panel.py, solo lee la BD) genera un JSON con 6 partes. `ciclo.sh` lo deja en /tmp/oveja-panel.json.
+- Cómo se actualiza: la tarea de cada 30 min sube el JSON como asset del artifact, cambia la `source.url` de los 6 datasets con un batch de ArtifactData y borra el asset anterior. La página lee el archivo con un `dash.loader` por dataset.
+- «En vivo» = cada 30 min. El panel está siempre disponible, pero no puede pedir precios por su cuenta (los artifacts no llaman a APIs externas). Para precios al segundo haría falta un servidor propio (p. ej. un VPS o Fly.io con un websocket).
+- Descubrimiento: el agente no compra porque ningún candidato tiene ≥3 recuerdos con similitud ≥0,80. Es el siguiente punto del diseño del agente.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
