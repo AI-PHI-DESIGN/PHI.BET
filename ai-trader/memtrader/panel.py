@@ -85,14 +85,17 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
     # Decisiones recientes
     dec = q("SELECT symbol, observed_at, score, action, risk_flags, reasons, candidate_json FROM decisions "
             "WHERE run_id='live' ORDER BY id DESC LIMIT 400")
-    sombra_dec = {(r["symbol"], r["observed_at"]): r["action"] for r in
-                  q("SELECT symbol, observed_at, action FROM decisions WHERE run_id='sombra' ORDER BY id DESC LIMIT 400")}
+    sombra_dec = {(r["symbol"], r["observed_at"]): (r["action"], (json.loads(r["reasons"] or "[]") or [""])[-1])
+                  for r in q("SELECT symbol, observed_at, action, reasons FROM decisions "
+                             "WHERE run_id='sombra' ORDER BY id DESC LIMIT 400")}
     decisiones = []
     for d in dec[:80]:
         flags = json.loads(d["risk_flags"] or "[]")
         sig = json.loads(d["candidate_json"] or "{}").get("signals", {})
         decisiones.append({"hora": d["observed_at"][:16], "token": d["symbol"], "accion": d["action"],
-                           "sombra": sombra_dec.get((d["symbol"], d["observed_at"]), ""),
+                           "sombra": sombra_dec.get((d["symbol"], d["observed_at"]), ("", ""))[0],
+                           "motivo_sombra": sombra_dec.get((d["symbol"], d["observed_at"]), ("", ""))[1]
+                               .replace("v2: ", "")[:110],
                            "score_pct": round(d["score"], 1),
                            "liquidez_usd": round(sig.get("liquidity_usd") or 0),
                            "motivo": re.sub(r"\s+", " ", (flags or json.loads(d["reasons"] or "[]")
