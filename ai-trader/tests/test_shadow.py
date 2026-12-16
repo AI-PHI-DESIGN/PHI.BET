@@ -54,3 +54,14 @@ def test_x_account_detection():
     assert _x_account("https://x.com/threestrangersx?s=11")
     assert not _x_account("https://x.com/Dexerto/status/2133162917289697592")
     assert not _x_account("https://x.com/i/communities/1966790767134822565")
+
+
+def test_shadow_vetoes_low_or_unknown_liquidity():
+    from memtrader.config import Config
+    from memtrader.models import Signals
+    from memtrader.shadow import safety_flags
+    cfg = Config()
+    ok = dict(narrative="x", social_text="", holders=500, top10_holder_pct=20.0, lp_locked_pct=100.0)
+    assert any("desconocida" in f for f in safety_flags(Signals(liquidity_usd=0.0, **ok), cfg))
+    assert any("liquidez" in f for f in safety_flags(Signals(liquidity_usd=5000.0, **ok), cfg))
+    assert not safety_flags(Signals(liquidity_usd=50000.0, **ok), cfg)

@@ -140,5 +140,7 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Las decisiones guardan ahora la dirección del token (candidate_json.address); las antiguas se cruzan con observations por símbolo y hora.
 - Si P3 acierta más que la base, su voto puede convertirse en una señal más para el agente.
 
+- 16-12-2026: el agente en sombra compró COMPANY con liquidez 0 $ (bonding curve de pump.fun, 5 min de vida) y cayó −77 % en 10 min. Ahora la sombra también veta liquidez < risk.min_liquidity_usd, y 0 $ cuenta como desconocida → veto.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".

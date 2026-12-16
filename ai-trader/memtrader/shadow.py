@@ -9,8 +9,8 @@ Cambios del v2:
 1. Compara por cifras de mercado estandarizadas (z-score con la media y la desviación de los
    recuerdos ya cerrados en ese momento, sin mirar el futuro). El texto pesa poco.
 2. Sin umbral fijo: usa siempre los k recuerdos más parecidos (similitud = 1 / (1 + distancia)).
-3. Solo vetan los filtros de seguridad: rug, mint/freeze authority y LP sin bloquear. Los demás
-   (liquidez, holders, top10, insiders, momentum…) ya están dentro de la comparación.
+3. Solo vetan los filtros de seguridad: rug, mint/freeze authority, LP sin bloquear y liquidez
+   mínima (risk.min_liquidity_usd; 0 = desconocida también veta). Los demás (holders, top10, insiders, momentum…) ya están dentro de la comparación.
 4. Sus posiciones en papel van con run_id="sombra" y NO crean recuerdos al cerrarse (el mismo
    token ya entra en la memoria como observación), así no se duplica nada.
 5. Presencia social gratuita (X/Telegram/web/imagen/boosts del perfil de Dexscreener): entra en la
@@ -58,6 +58,9 @@ def safety_flags(s: Signals, cfg: Config) -> list[str]:
         out.append("mint authority activa")
     if s.freeze_authority:
         out.append("freeze authority activa")
+    if s.liquidity_usd < cfg.risk.min_liquidity_usd:
+        out.append("liquidez desconocida (0 $)" if s.liquidity_usd <= 0 else
+                   f"liquidez {s.liquidity_usd:,.0f}$ < {cfg.risk.min_liquidity_usd:,.0f}$")
     if 0 <= s.lp_locked_pct < cfg.risk.min_lp_locked_pct:
         out.append(f"solo {s.lp_locked_pct:.0f}% de la liquidez bloqueada (mín. {cfg.risk.min_lp_locked_pct:.0f}%)")
     return out
