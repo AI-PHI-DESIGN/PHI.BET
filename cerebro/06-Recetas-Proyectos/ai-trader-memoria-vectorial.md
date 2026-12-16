@@ -133,5 +133,12 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - El usuario pidió operaciones de 100 € en vez de 20 €. Se subió la cartera ficticia a 5.000 € (config.toml) manteniendo el 2 % por operación, en vez de arriesgar el 10 % de 1.000 €, para que las reglas de riesgo sigan teniendo sentido (kill-switch diario del 5 % = 250 €).
 - Los porcentajes no cambian; los euros se multiplican por 5. Afecta a los dos agentes. Aún no había operaciones cerradas, así que la comparación no se rompe.
 
+## P3: el usuario juega en el duelo (16-12-2026)
+- En el «Registro de jugadas» del panel, botones SÍ (la compraría) / NO (pasaría) por token. Se guardan en el artifact en `data/users/me/votos/tokens/<dirección>` (solo los ve el usuario).
+- Cada ciclo: la tarea descarga los votos (ArtifactData list con out_dir /tmp/oveja-votos), `ciclo.sh` los mete en la tabla `votes` con `import-votes`, y el panel muestra «P3 · Tú» con compras, ganadas y resultado (100 € por voto SÍ, con el resultado real neto de la observación).
+- Anti-trampa: solo cuentan los votos emitidos hasta 2 h después de la jugada; los botones se desactivan pasado ese tiempo.
+- Las decisiones guardan ahora la dirección del token (candidate_json.address); las antiguas se cruzan con observations por símbolo y hora.
+- Si P3 acierta más que la base, su voto puede convertirse en una señal más para el agente.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
