@@ -74,6 +74,20 @@ def social_features(s: Signals) -> list[float] | None:
             float(s.has_image), math.log10(1 + max(0, s.boosts_active))]
 
 
+EXTRA = ("unique_buyers_h1", "unique_sellers_h1", "creator_pct", "creator_prior_tokens", "rugcheck_score")
+
+
+def extra_features(s: Signals) -> list[float | None]:
+    """Datos de flujo y creador (16-12-2026). None = desconocido (-1). Conteos en log10."""
+    out: list[float | None] = []
+    for name in EXTRA:
+        v = getattr(s, name)
+        out.append(None if v is None or v < 0 else
+                   (math.log10(1 + v) if name in ("unique_buyers_h1", "unique_sellers_h1", "creator_prior_tokens")
+                    else float(v)))
+    return out
+
+
 def _base(s: Signals) -> list[float]:
     return [x for i, x in enumerate(numeric_features(s)) if i not in NO_X]
 
@@ -82,10 +96,14 @@ class ShadowAgent:
     def __init__(self, cfg: Config, store: SQLiteMemoryStore, journal: Journal, scfg: ShadowCfg | None = None):
         self.cfg, self.store, self.journal, self.s = cfg, store, journal, scfg or ShadowCfg()
 
-    def _vec(self, sig: Signals, mu: list[float], sd: list[float], soc_mu: list[float] | None) -> list[float]:
+    def _vec(self, sig: Signals, mu: list[float], sd: list[float], soc_mu: list[float] | None,
+             ext_mu: dict[int, float] | None = None) -> list[float]:
         f = _base(sig)
         if soc_mu is not None:  # lo desconocido se imputa con la media de lo conocido (z = 0)
             f += social_features(sig) or soc_mu
+        if ext_mu:
+            ex = extra_features(sig)
+            f += [ex[i] if ex[i] is not None else m for i, m in sorted(ext_mu.items())]
         z = [(x - m) / d for x, m, d in zip(f, mu, sd)]
         text = [0.0] * self.s.text_dim
         for tok in _tokens(f"{sig.narrative} {sig.social_text}"):
@@ -93,17 +111,29 @@ class ShadowAgent:
             text[i] += sign
         return z + [x * self.s.text_weight for x in normalize(text)]
 
+    @staticmethod
+    def _raw(sig: Signals, soc_mu: list[float] | None, ext_mu: dict[int, float]) -> list[float]:
+        f = _base(sig) + ((social_features(sig) or soc_mu) if soc_mu else [])
+        ex = extra_features(sig)
+        return f + [ex[i] if ex[i] is not None else m for i, m in sorted(ext_mu.items())]
+
     def neighbors(self, sig: Signals, before: datetime) -> list[Neighbor]:
         past = [m for m in self.store.all() if m.source in REAL and m.exit_time < before]
         if len(past) < self.s.min_neighbors:
             return []
         known = [f for f in (social_features(m.signals) for m in past) if f is not None]
         soc_mu = [st.mean(c) for c in zip(*known)] if len(known) >= self.s.min_social_known else None
-        feats = [_base(m.signals) + ((social_features(m.signals) or soc_mu) if soc_mu else []) for m in past]
+        ext_mu: dict[int, float] = {}  # cada dato nuevo entra cuando lo tienen bastantes recuerdos
+        ex_past = [extra_features(m.signals) for m in past]
+        for i in range(len(EXTRA)):
+            vals = [e[i] for e in ex_past if e[i] is not None]
+            if len(vals) >= self.s.min_social_known:
+                ext_mu[i] = st.mean(vals)
+        feats = [self._raw(m.signals, soc_mu, ext_mu) for m in past]
         mu = [st.mean(c) for c in zip(*feats)]
         sd = [st.pstdev(c) or 1.0 for c in zip(*feats)]
-        q = self._vec(sig, mu, sd, soc_mu)
-        scored = [(1.0 / (1.0 + math.dist(q, self._vec(m.signals, mu, sd, soc_mu))), m) for m in past]
+        q = self._vec(sig, mu, sd, soc_mu, ext_mu)
+        scored = [(1.0 / (1.0 + math.dist(q, self._vec(m.signals, mu, sd, soc_mu, ext_mu))), m) for m in past]
         scored.sort(key=lambda t: t[0], reverse=True)
         return [Neighbor(m, sim) for sim, m in scored[: self.s.k]]
 

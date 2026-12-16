@@ -65,3 +65,25 @@ def test_shadow_vetoes_low_or_unknown_liquidity():
     assert any("desconocida" in f for f in safety_flags(Signals(liquidity_usd=0.0, **ok), cfg))
     assert any("liquidez" in f for f in safety_flags(Signals(liquidity_usd=5000.0, **ok), cfg))
     assert not safety_flags(Signals(liquidity_usd=50000.0, **ok), cfg)
+
+
+def test_extra_data_parsed_and_used_only_when_enough_known():
+    from memtrader.ingestion.rugcheck import RugCheckEnricher
+    from memtrader.shadow import ShadowCfg, extra_features
+    c = _cand(ai_signals())
+    RugCheckEnricher.apply(c, {"token": {"supply": 1000}, "creatorBalance": 50,
+                               "creatorTokens": [{"mint": "a"}, {"mint": "b"}], "score_normalised": 33})
+    s = c.signals
+    assert (s.creator_pct, s.creator_prior_tokens, s.rugcheck_score) == (5.0, 2, 33.0)
+    assert extra_features(ai_signals())[0] is None  # -1 = desconocido
+    # con 16 recuerdos que lo conocen y umbral 10, entra en la comparación y separa ganadores de rugs
+    st = store()
+    for i in range(8):
+        m = mem(ai_signals(narrative=f"t{i}", lp_locked_pct=100, unique_buyers_h1=300, creator_pct=0.0), 120, days=i)
+        m.source = "observed"; st.add(m)
+        m = mem(ai_signals(narrative=f"r{i}", lp_locked_pct=100, unique_buyers_h1=3, creator_pct=40.0), -90, days=i)
+        m.source = "observed"; st.add(m)
+    sa = ShadowAgent(Config(), st, Journal(st.conn), ShadowCfg(min_social_known=10))
+    nb = sa.neighbors(ai_signals(narrative="x", lp_locked_pct=100, unique_buyers_h1=280, creator_pct=0.5),
+                      T0 + timedelta(days=30))
+    assert sum(n.memory.is_win for n in nb) == 8

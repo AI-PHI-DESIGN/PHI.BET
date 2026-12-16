@@ -142,5 +142,11 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 
 - 16-12-2026: el agente en sombra compró COMPANY con liquidez 0 $ (bonding curve de pump.fun, 5 min de vida) y cayó −77 % en 10 min. Ahora la sombra también veta liquidez < risk.min_liquidity_usd, y 0 $ cuenta como desconocida → veto.
 
+## Investigación y datos de los bots serios (16-12-2026)
+- No hay ningún agente de memecoins con rentabilidad verificada de forma independiente. Parasol (datos reales): 18 % de aciertos y −4,6 % de media por operación, y peor en real que en papel. tymkow/Memecoin-bot-test: más de 18 estrategias, todas negativas tras costes. CMU: volumen, gráficos y comentarios se manipulan en pump.fun.
+- Datos añadidos (−1 = desconocido): unique_buyers_h1 y unique_sellers_h1 (GeckoTerminal), creator_pct y rugcheck_score (RugCheck: creatorBalance/supply y score_normalised), creator_prior_tokens (RugCheck creatorTokens: en la práctica casi siempre vacío).
+- El agente en sombra usa cada dato nuevo cuando ≥50 recuerdos lo tienen (lo desconocido se imputa con la media). El embedding del agente principal NO cambia, para no romper la dimensión de la memoria.
+- No disponibles gratis: dinero neto que entra (GeckoTerminal no separa el volumen de compras y el de ventas), progreso de graduación de pump.fun (su API no está permitida), compras en paquete en el mismo bloque y carteras «smart money» (necesitan RPC o servicios de pago).
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".

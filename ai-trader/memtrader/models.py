@@ -41,6 +41,12 @@ class Signals:
     has_website: bool = False
     has_image: bool = False
     boosts_active: int = 0              # boosts pagados en Dexscreener ahora mismo
+    # datos que usan los bots serios (16-12-2026); -1 = desconocido
+    unique_buyers_h1: int = -1          # carteras distintas que compraron en 1 h (GeckoTerminal)
+    unique_sellers_h1: int = -1         # carteras distintas que vendieron en 1 h (GeckoTerminal)
+    creator_pct: float = -1.0           # % del supply que conserva el creador (RugCheck)
+    creator_prior_tokens: int = -1      # tokens que el creador lanzó antes (RugCheck, si lo sabe)
+    rugcheck_score: float = -1.0        # puntuación de riesgo normalizada de RugCheck (más = peor)
 
     @property
     def buy_share_h1(self) -> float:

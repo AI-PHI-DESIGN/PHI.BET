@@ -49,7 +49,7 @@ def test_geckoterminal_parses_filters_dust_and_dedupes(monkeypatch):
         return {"attributes": {"name": name, "address": "P" + addr, "base_token_price_usd": "0.001",
                                "reserve_in_usd": str(liq), "pool_created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                "volume_usd": {"h1": str(vol_h1), "h24": "50000"},
-                               "transactions": {"h1": {"buys": 40, "sells": 10}},
+                               "transactions": {"h1": {"buys": 40, "sells": 10, "buyers": 30, "sellers": 8}},
                                "price_change_percentage": {"h1": "12", "h24": "80"}, "fdv_usd": "300000"},
                 "relationships": {"base_token": {"data": {"id": "solana_" + addr}}}}
     data = [pool("AAA", 5000, 10000), pool("AAA", 5000, 40000), pool("BBB", 10, 9000)]
@@ -60,6 +60,7 @@ def test_geckoterminal_parses_filters_dust_and_dedupes(monkeypatch):
     c = cs[0]
     assert c.signals.liquidity_usd == 40000 and c.symbol == "DOGAI" and c.signals.buys_h1 == 40
     assert c.signals.mcap_usd == 300000 and c.signals.holders == 0
+    assert c.signals.unique_buyers_h1 == 30 and c.signals.unique_sellers_h1 == 8
 
 
 def test_prices_flag_absurd_jumps_on_pairs_without_liquidity(monkeypatch):

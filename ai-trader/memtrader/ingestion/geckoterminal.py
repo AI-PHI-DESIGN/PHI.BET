@@ -75,6 +75,8 @@ class GeckoTerminalSource:
                                 liquidity_usd=liq,
                                 buys_h1=int(_f((tx.get("h1") or {}).get("buys"))),
                                 sells_h1=int(_f((tx.get("h1") or {}).get("sells"))),
+                                unique_buyers_h1=int(_f((tx.get("h1") or {}).get("buyers", -1))),
+                                unique_sellers_h1=int(_f((tx.get("h1") or {}).get("sellers", -1))),
                                 price_change_h1=_f(pc.get("h1")), price_change_h24=_f(pc.get("h24")),
                                 mcap_usd=_f(a.get("market_cap_usd")) or _f(a.get("fdv_usd")),
                                 volume_24h_usd=_f(vol.get("h24")), age_hours=max(age, 0.0)))

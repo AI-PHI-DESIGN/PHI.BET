@@ -55,6 +55,13 @@ class RugCheckEnricher:
         if locks:
             s.lp_locked_pct = round(max(locks), 1)
         s.insiders_detected = int(r.get("graphInsidersDetected") or 0)
+        supply = float((r.get("token") or {}).get("supply") or 0)
+        if supply > 0 and r.get("creatorBalance") is not None:
+            s.creator_pct = round(100.0 * float(r["creatorBalance"]) / supply, 2)
+        if isinstance(r.get("creatorTokens"), list):
+            s.creator_prior_tokens = len(r["creatorTokens"])
+        if r.get("score_normalised") is not None:
+            s.rugcheck_score = float(r["score_normalised"])
         return c
 
     def enrich(self, c: Candidate) -> Candidate:
