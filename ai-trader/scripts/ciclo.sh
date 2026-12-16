@@ -93,6 +93,7 @@ echo "Decisiones: $(grep -oE '^(PAPER_BUY|WATCH|SKIP)' "$S" | sort | uniq -c | a
 echo "Flags: $(grep -oE 'liquidez [0-9,]+\$ < |insiders|cuchillo|holders [0-9]+ <|top10|presión vendedora|LP' "$S" |
   sed -E 's/[0-9,]+//g; s/\$ <//; s/ <//; s/ +$//' | sort | uniq -c | sort -rn | head -5 | awk '{c=$1; $1=""; printf "%s(%s) ", substr($0,2), c}')"
 grep -E "^(PAPER_BUY|WATCH)" "$S" || true
+if grep -qE "^PAPER_BUY|sombra v2: PAPER_BUY" "$S"; then echo "COMPRA EN PAPEL: $(grep -E "^PAPER_BUY|sombra v2: PAPER_BUY" "$S" | sed "s/^ *//" | tr "\n" ";")"; fi
 echo "Compartir: $COMP"
 grep -E "^==|Decisiones|Operaciones cerradas|PnL total|Bankroll" "$TMP/metrics.txt"
 echo "Panel: $PANEL"
