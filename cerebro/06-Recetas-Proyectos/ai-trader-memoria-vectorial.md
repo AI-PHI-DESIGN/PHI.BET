@@ -110,5 +110,12 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - «En vivo» = cada 30 min. El panel está siempre disponible, pero no puede pedir precios por su cuenta (los artifacts no llaman a APIs externas). Para precios al segundo haría falta un servidor propio (p. ej. un VPS o Fly.io con un websocket).
 - Descubrimiento: el agente no compra porque ningún candidato tiene ≥3 recuerdos con similitud ≥0,80. Es el siguiente punto del diseño del agente.
 
+## Diseño del agente: sombra v2 (16-12-2026)
+- Diagnóstico con 191 recuerdos reales: (1) el nombre del token pesaba la mitad del embedding y los nombres no coinciden, así que la similitud rara vez pasaba de 0,5 y con el umbral de 0,80 había 0 compras; (2) aun así la memoria tiene señal: simulando en orden de tiempo, el tercio con mejor score acabó entre +2 y +11 % y el peor en −40 % (la media es −26 %); (3) los filtros duros bloqueaban 177 de 191 tokens y los 14 que pasaban acabaron peor (−50 % frente a −24 %). Muestra de solo unas 20 h: indicativo, no prueba.
+- Solución acordada: agente en sombra (memtrader/shadow.py) que decide junto al actual durante una semana. Usa distancia entre cifras de mercado estandarizadas (z-score con los recuerdos ya cerrados), con el texto pesando poco; siempre los 8 más parecidos, sin umbral fijo; veto solo de seguridad (rug, mint/freeze, LP sin bloquear); ratio mínimo de 3/8; máximo 3 abiertas y 5 al día. Sus posiciones van con run_id «sombra» y no crean recuerdos.
+- Backtest del v2 con los mismos recuerdos: 3 compras (las 3 perdedoras), 26 WATCH (+58 % de media) y 162 SKIP (−39 %). Demasiado pocos casos: por eso se valida en sombra con datos nuevos y no se ajusta todavía.
+- Panel: sección «Duelo» (P1 actual contra P2 sombra), columna Sombra en el registro de jugadas y la tabla de posiciones de la sombra. `metrics` separa los dos agentes.
+- Estilo del panel: recreativa de neón (laberinto con una oveja negra pixelada; cada punto es un token abierto). Diseño propio, sin copiar personajes de Pac-Man.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
