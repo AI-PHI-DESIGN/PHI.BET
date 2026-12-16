@@ -69,26 +69,30 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
               "(SELECT MAX(t) FROM price_marks WHERE kind=pm.kind AND ref_id=pm.ref_id)")}
     abiertas = []
     for kind, tipo, sql in (
-            ("pos", "Papel", "SELECT id, symbol, entry_time AS t, entry_price AS p FROM positions "
+            ("pos", "Papel", "SELECT id, symbol, entry_time AS t, entry_price AS p, run_id FROM positions "
                              "WHERE status='open'"),
             ("obs", "Observación", "SELECT id, symbol, observed_at AS t, price AS p FROM observations "
                                    "WHERE status='pending'")):
         for r in q(sql):
             px = last.get((kind, r["id"]))
             ret = round(100 * (px / r["p"] - 1), 1) if px and r["p"] else None
-            abiertas.append({"tipo": tipo, "token": r["symbol"], "entrada": r["t"][:16],
+            t = tipo if kind == "obs" else ("Papel · sombra v2" if r["run_id"] == "sombra" else "Papel · actual")
+            abiertas.append({"tipo": t, "token": r["symbol"], "entrada": r["t"][:16],
                              "horas": round((now - datetime.fromisoformat(r["t"])).total_seconds() / 3600, 1),
                              "precio_entrada": r["p"], "precio_ultimo": px, "variacion_pct": ret})
-    abiertas.sort(key=lambda r: (r["tipo"] != "Papel", r["variacion_pct"] is None, -(r["variacion_pct"] or 0)))
+    abiertas.sort(key=lambda r: (not r["tipo"].startswith("Papel"), r["variacion_pct"] is None, -(r["variacion_pct"] or 0)))
 
     # Decisiones recientes
     dec = q("SELECT symbol, observed_at, score, action, risk_flags, reasons, candidate_json FROM decisions "
             "WHERE run_id='live' ORDER BY id DESC LIMIT 400")
+    sombra_dec = {(r["symbol"], r["observed_at"]): r["action"] for r in
+                  q("SELECT symbol, observed_at, action FROM decisions WHERE run_id='sombra' ORDER BY id DESC LIMIT 400")}
     decisiones = []
     for d in dec[:80]:
         flags = json.loads(d["risk_flags"] or "[]")
         sig = json.loads(d["candidate_json"] or "{}").get("signals", {})
         decisiones.append({"hora": d["observed_at"][:16], "token": d["symbol"], "accion": d["action"],
+                           "sombra": sombra_dec.get((d["symbol"], d["observed_at"]), ""),
                            "score_pct": round(d["score"], 1),
                            "liquidez_usd": round(sig.get("liquidity_usd") or 0),
                            "motivo": re.sub(r"\s+", " ", (flags or json.loads(d["reasons"] or "[]")
@@ -103,7 +107,7 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
     ultimo = Counter(d["action"] for d in dec  # mismo escaneo: hasta 1 min antes del último
                      if datetime.fromisoformat(d["observed_at"]) >= t_last - timedelta(minutes=1))
     totals = dict(q("SELECT action, COUNT(*) FROM decisions WHERE run_id='live' GROUP BY action"))
-    closed = q("SELECT pnl_eur FROM positions WHERE status='closed'")
+    closed = q("SELECT pnl_eur FROM positions WHERE status='closed' AND run_id='live'")
     pnl = sum(r["pnl_eur"] or 0 for r in closed)
     salidas = Counter(_exit_kind(json.loads(m["meta_json"] or "{}").get("exit", "")) for m in mems)
     resumen = {
@@ -111,7 +115,7 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
         "recuerdos_reales": len(mems),
         "ganadores_pct": round(100 * sum(1 for m in mems if m["outcome_pct"] > 0) / len(mems), 1) if mems else 0,
         "observaciones_abiertas": sum(1 for a in abiertas if a["tipo"] == "Observación"),
-        "posiciones_abiertas": sum(1 for a in abiertas if a["tipo"] == "Papel"),
+        "posiciones_abiertas": sum(1 for a in abiertas if a["tipo"] == "Papel · actual"),
         "posiciones_cerradas": len(closed),
         "pnl_eur": round(pnl, 2), "bankroll_eur": round(bankroll + pnl, 2),
         "ultimo_escaneo": last_run, "ultimo_candidatos": sum(ultimo.values()),
@@ -120,5 +124,17 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
         "total_skip": totals.get("SKIP", 0),
         "salidas_stop": salidas.get("Stop-loss", 0), "salidas_take": salidas.get("Take-profit", 0),
     }
-    return {"resumen": [resumen], "decisiones": decisiones, "abiertas": abiertas,
+    comparacion = []
+    for run, name in (("live", "Actual"), ("sombra", "Sombra v2")):
+        acts = dict(q("SELECT action, COUNT(*) FROM decisions WHERE run_id=? GROUP BY action", run))
+        pos = q("SELECT status, pnl_eur FROM positions WHERE run_id=?", run)
+        cl = [p["pnl_eur"] or 0 for p in pos if p["status"] == "closed"]
+        comparacion.append({"agente": name, "compras": acts.get("PAPER_BUY", 0), "vigilados": acts.get("WATCH", 0),
+                            "descartes": acts.get("SKIP", 0), "abiertas": sum(1 for p in pos if p["status"] == "open"),
+                            "cerradas": len(cl), "ganadas": sum(1 for x in cl if x > 0), "pnl_eur": round(sum(cl), 2)})
+    sombra = [{"token": r["symbol"], "entrada": r["entry_time"][:16], "estado": "Abierta" if r["status"] == "open" else "Cerrada",
+               "salida": (r["exit_time"] or "")[:16], "pnl_eur": round(r["pnl_eur"], 2) if r["pnl_eur"] is not None else None,
+               "pnl_pct": round(r["pnl_pct"], 1) if r["pnl_pct"] is not None else None}
+              for r in q("SELECT * FROM positions WHERE run_id='sombra' ORDER BY entry_time DESC LIMIT 100")]
+    return {"comparacion": comparacion, "sombra": sombra, "resumen": [resumen], "decisiones": decisiones, "abiertas": abiertas,
             "cerradas": cerradas, "serie": serie, "filtros": filtros}

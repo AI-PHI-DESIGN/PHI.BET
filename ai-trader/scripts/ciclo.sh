@@ -94,7 +94,7 @@ echo "Flags: $(grep -oE 'liquidez [0-9,]+\$ < |insiders|cuchillo|holders [0-9]+ 
   sed -E 's/[0-9,]+//g; s/\$ <//; s/ <//; s/ +$//' | sort | uniq -c | sort -rn | head -5 | awk '{c=$1; $1=""; printf "%s(%s) ", substr($0,2), c}')"
 grep -E "^(PAPER_BUY|WATCH)" "$S" || true
 echo "Compartir: $COMP"
-grep -E "Decisiones|Operaciones cerradas|PnL total|Bankroll" "$TMP/metrics.txt"
+grep -E "^==|Decisiones|Operaciones cerradas|PnL total|Bankroll" "$TMP/metrics.txt"
 echo "Panel: $PANEL"
 echo "Git: phi.bet $(git status -sb | head -1 | sed 's/## //') | oveja-negra $(git -C "$OVEJA" status -sb 2>/dev/null | head -1 | sed 's/## //')"
 if [ ${#ERRORES[@]} -gt 0 ]; then echo "ERRORES:"; printf -- '- %s\n' "${ERRORES[@]}"; exit 1; fi

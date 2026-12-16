@@ -93,11 +93,14 @@ def cmd_paper(agent, store, args) -> None:
 
 
 def cmd_metrics(agent, store, args) -> None:
-    rows = agent.journal.closed_positions(args.run)
-    counts: dict[str, int] = {}
-    for (a, n) in agent.journal.conn.execute("SELECT action, COUNT(*) FROM decisions GROUP BY action"):
-        counts[a] = n
-    print(compute_metrics([r["pnl_eur"] for r in rows], agent.cfg.general.bankroll_eur, counts).render())
+    runs = [args.run] if args.run else ["live", "sombra"]
+    for run in runs:
+        rows = agent.journal.closed_positions(run)
+        counts = dict(agent.journal.conn.execute(
+            "SELECT action, COUNT(*) FROM decisions WHERE run_id=? GROUP BY action", (run,)).fetchall())
+        if len(runs) > 1:
+            print({"live": "== Agente actual ==", "sombra": "== Agente en sombra (v2) =="}.get(run, f"== {run} =="))
+        print(compute_metrics([r["pnl_eur"] for r in rows], agent.cfg.general.bankroll_eur, counts).render())
 
 
 def _live_source(name: str):
@@ -128,6 +131,8 @@ def cmd_scan(agent, store, args) -> None:
     if mems and real == 0:
         print("AVISO: la memoria solo contiene datos SINTÉTICOS; estas decisiones no tienen valor predictivo.")
     print()
+    from .shadow import ShadowAgent
+    shadow, shadow_counts = ShadowAgent(agent.cfg, store, agent.journal), {}
     for c in cands:
         for e in enrichers:
             try:
@@ -135,13 +140,18 @@ def cmd_scan(agent, store, args) -> None:
             except Exception as ex:  # noqa: BLE001
                 print(f"  ({e.name} falló para {c.symbol}: {type(ex).__name__})")
         d, pos = agent.act(c, "live")
+        sd = shadow.act(c)
+        shadow_counts[sd.action.value] = shadow_counts.get(sd.action.value, 0) + 1
         if not args.no_observe:
             agent.journal.observe(c)
         if args.verbose:
-            print(d.narrative_text + "\n")
+            print(d.narrative_text + "\n" + "  sombra v2: " + sd.narrative_text + "\n")
         else:
             print(f"{d.action.value:<9} {c.symbol:<12} score {d.score:+7.1f}%  vecinos {len(d.neighbors)}  "
                   f"liq {c.signals.liquidity_usd/1e3:7.1f}k$  {('; '.join(d.risk_flags) or '-')[:70]}")
+            if sd.action.value != "SKIP":
+                print(f"  sombra v2: {sd.action.value} {c.symbol} score {sd.score:+.1f}% ({sd.wins}/{len(sd.neighbors)} ganadores)")
+    print(f"Sombra v2: " + " ".join(f"{k}={v}" for k, v in sorted(shadow_counts.items())))
 
 
 def cmd_review(agent, store, args) -> None:
@@ -193,8 +203,10 @@ def cmd_review(agent, store, args) -> None:
         why = exit_reason(r["entry_price"], p, (now - t0).total_seconds() / 3600, ex)
         if why is None:
             continue
-        pnl = agent.close(r["id"], r["size_eur"], r["entry_price"], p, t0, now)
-        print(f"Cerrada en papel {r['symbol']} por {why}: {pnl:+.2f} €. Añadida a la memoria.")
+        sombra = r["run_id"] == "sombra"  # la sombra no crea recuerdos: el token ya está como observación
+        pnl = agent.close(r["id"], r["size_eur"], r["entry_price"], p, t0, now, learn=not sombra)
+        print(f"Cerrada en papel{' (sombra v2)' if sombra else ''} {r['symbol']} por {why}: {pnl:+.2f} €."
+              f"{'' if sombra else ' Añadida a la memoria.'}")
 
 
 def cmd_export(agent, store, args) -> None:

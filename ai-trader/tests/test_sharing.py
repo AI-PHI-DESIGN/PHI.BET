@@ -62,5 +62,5 @@ def test_panel_builds_from_db(tmp_path):
     db, out = str(tmp_path / "p.db"), tmp_path / "panel.json"
     assert main(["--db", db, "panel", "--out", str(out)]) == 0
     d = _json.loads(out.read_text())
-    assert set(d) == {"resumen", "decisiones", "abiertas", "cerradas", "serie", "filtros"}
+    assert set(d) == {"resumen", "decisiones", "abiertas", "cerradas", "serie", "filtros", "comparacion", "sombra"}
     assert d["resumen"][0]["recuerdos_reales"] == 0
