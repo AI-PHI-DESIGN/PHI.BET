@@ -129,5 +129,9 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Que un amigo monte su propio agente con las mismas fuentes apenas añade información (mismos tokens, se descartan por repetidos). Para que un amigo lo siga, basta con compartirle el panel desde *Share*.
 - Pendiente si algún día se suma alguien: actualizar oveja-negra con el código del 16-12 (arreglo de precios, ciclo.sh, sombra, social, panel) antes de que empiece.
 
+## Tamaño de operación: 100 € (16-12-2026)
+- El usuario pidió operaciones de 100 € en vez de 20 €. Se subió la cartera ficticia a 5.000 € (config.toml) manteniendo el 2 % por operación, en vez de arriesgar el 10 % de 1.000 €, para que las reglas de riesgo sigan teniendo sentido (kill-switch diario del 5 % = 250 €).
+- Los porcentajes no cambian; los euros se multiplican por 5. Afecta a los dos agentes. Aún no había operaciones cerradas, así que la comparación no se rompe.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
