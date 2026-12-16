@@ -57,6 +57,7 @@ class ExitsCfg:
     stop_loss_pct: float = -30.0
     take_profit_pct: float = 100.0
     max_hold_hours: float = 24.0
+    breakeven: bool = True          # protección de entrada: si llegó a estar en positivo, no se pierde
 
 
 @dataclass

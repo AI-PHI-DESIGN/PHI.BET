@@ -117,3 +117,14 @@ def test_trader_filters():
     for k in ("bloqueada", "insiders", "cuchillo", "vendedora", "mcap/liquidez"):
         assert k in txt
     assert risk_flags(ai_signals(lp_locked_pct=100, mcap_usd=1_000_000, buys_h1=60, sells_h1=40), CFG) == []
+
+
+def test_breakeven_protects_entry_once_in_profit():
+    from memtrader.config import ExitsCfg
+    from memtrader.exits import exit_reason
+    e, be = ExitsCfg(), 1.026
+    assert exit_reason(1.0, 1.02, 2, e, peak=1.4, be_factor=be).startswith("protección de entrada")
+    assert exit_reason(1.0, 1.10, 2, e, peak=1.4, be_factor=be) is None        # sigue en positivo
+    assert exit_reason(1.0, 0.90, 2, e, peak=1.01, be_factor=be) is None       # nunca cubrió costes
+    assert exit_reason(1.0, 0.60, 2, e, peak=1.01, be_factor=be).startswith("stop-loss")
+    assert exit_reason(1.0, 1.02, 2, ExitsCfg(breakeven=False), peak=1.4, be_factor=be) is None

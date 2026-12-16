@@ -37,6 +37,7 @@ max_insiders = 10           # redes de insiders (RugCheck) toleradas; casi todo 
 stop_loss_pct = -30.0       # vender si cae un 30 %
 take_profit_pct = 100.0     # vender si dobla
 max_hold_hours = 24.0       # vender a las 24 h si no saltó nada antes
+breakeven = true            # protección de entrada: si llegó a estar en positivo (tras costes), se vende como mínimo a 0 € netos
 
 [costs]
 fee_pct = 0.25        # por lado

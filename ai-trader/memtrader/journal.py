@@ -104,6 +104,10 @@ class Journal:
         self.conn.execute("INSERT INTO price_marks VALUES (?,?,?,?)", (kind, ref_id, t.isoformat(), price))
         self.conn.commit()
 
+    def peak_price(self, kind: str, ref_id: int) -> float | None:
+        r = self.conn.execute("SELECT MAX(price) FROM price_marks WHERE kind=? AND ref_id=?", (kind, ref_id)).fetchone()
+        return r[0] if r else None
+
     def open_positions(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM positions WHERE status='open' ORDER BY entry_time").fetchall()
 

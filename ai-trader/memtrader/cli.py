@@ -174,6 +174,9 @@ def cmd_review(agent, store, args) -> None:
     if not obs and not pos:
         print("Nada que revisar.")
         return
+    # Precio (en múltiplos de la entrada) que deja 0 € netos tras comisiones y deslizamiento.
+    p1, p2 = (agent.executor.round_trip_pnl(100.0, 1.0, x, now, now)[0] for x in (1.0, 2.0))
+    be_factor = 1.0 - p1 / (p2 - p1)
     ref = {**{o["address"]: o["price"] for o in obs}, **{r["address"]: r["entry_price"] for r in pos}}
     px = DexscreenerSource().prices([a for a in ref if a], ref)
     stats: dict[str, int] = {}
@@ -187,7 +190,8 @@ def cmd_review(agent, store, args) -> None:
                 stats["descartada sin precio fiable"] = stats.get("descartada sin precio fiable", 0) + 1
             continue
         agent.journal.mark("obs", o["id"], now, p)
-        why = exit_reason(o["price"], p, (now - t0).total_seconds() / 3600, ex)
+        why = exit_reason(o["price"], p, (now - t0).total_seconds() / 3600, ex,
+                          agent.journal.peak_price("obs", o["id"]), be_factor)
         if why is None:
             continue
         _, pct = agent.executor.round_trip_pnl(100.0, o["price"], p, t0, now)
@@ -207,7 +211,8 @@ def cmd_review(agent, store, args) -> None:
             print(f"Posición {r['symbol']} sin precio fiable (salto absurdo en par sin liquidez): sigue abierta.")
             continue
         agent.journal.mark("pos", r["id"], now, p)
-        why = exit_reason(r["entry_price"], p, (now - t0).total_seconds() / 3600, ex)
+        why = exit_reason(r["entry_price"], p, (now - t0).total_seconds() / 3600, ex,
+                          agent.journal.peak_price("pos", r["id"]), be_factor)
         if why is None:
             continue
         sombra = r["run_id"] == "sombra"  # la sombra no crea recuerdos: el token ya está como observación

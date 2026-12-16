@@ -148,5 +148,10 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - El agente en sombra usa cada dato nuevo cuando ≥50 recuerdos lo tienen (lo desconocido se imputa con la media). El embedding del agente principal NO cambia, para no romper la dimensión de la memoria.
 - No disponibles gratis: dinero neto que entra (GeckoTerminal no separa el volumen de compras y el de ventas), progreso de graduación de pump.fun (su API no está permitida), compras en paquete en el mismo bloque y carteras «smart money» (necesitan RPC o servicios de pago).
 
+## Protección de entrada (16-12-2026)
+- Regla del usuario: «si la entrada se pone en positivo, no se puede perder dinero; como mínimo se vende por lo que se compró».
+- Implementado en exits.py (`breakeven = true` en [exits] de config.toml): si alguna marca de precio llegó por encima del precio que cubre costes (entrada × 1,0253, calculado con PaperExecutor: 0,25 % de fee + 1 % de slippage por lado) y el precio vuelve a ese nivel, se vende con «protección de entrada». Se aplica a posiciones en papel (los dos agentes) y a las observaciones de la memoria.
+- Límite honesto: el precio se mira cada 30 min; si cae de golpe por debajo entre dos marcas, se vende al precio de la marca y puede haber pérdida (igual que pasa con el stop-loss). En real haría falta una orden en la propia DEX o vigilancia continua.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
