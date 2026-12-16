@@ -95,5 +95,12 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - GeckoTerminal (`api.geckoterminal.com`, sin clave) como segunda fuente: `scan --source todas` (Dexscreener + GeckoTerminal). Gratis solo da los pools de los últimos minutos y unas ~10 peticiones/min (429 si te pasas): pausas de 6 s y saltar si falla. Filtrar pools de >72 h para quitar tokens grandes (WETH, RAY...).
 - NO rellenar memoria con historial: lo que sigue activo días después son supervivientes → sesgo de supervivencia, memoria demasiado optimista.
 
+## Todo automatizado con un script (16-12-2026)
+- `ai-trader/scripts/ciclo.sh` hace el ciclo entero: pull → review → scan (reintenta una vez tras 30 s si una API falla) → export/import con oveja-negra → metrics → commit y push de los dos repos (hasta 3 intentos; si hay conflicto en la BD, se queda la versión local). Al final imprime un RESUMEN corto y sale con 1 si algo falló.
+- Las tareas :09 y :39 (trig_01UtkZjyQr54gW53t2tByxn4 y trig_01NdpVCeErG9VGGKDf3JKpfU) ahora solo ejecutan el script y resumen. Si falta el clon de oveja-negra, lo vuelven a añadir con add_repo.
+- **Lección: precios de Dexscreener con liquidez 0.** Muchos pares de pumpswap salen con liquidez 0; su precio suele estar bien, pero a veces es absurdo (+150.000 % en 30 min). Descartarlos todos dejó sin precio a 89 de 120 observaciones y dio 89 falsos −100 % (deshecho enseguida). Regla final: se usa el precio salvo que se aleje más de 100 veces del de entrada; entonces es «no fiable», no se cierra con él, y pasado el doble del tiempo máximo se descarta sin crear recuerdo. Se borraron 5 recuerdos absurdos (Bella, MCM, GEN, CATANA, tetsuo).
+- Comprobar siempre un cambio de datos con una ejecución real antes de dejarlo en automático.
+- Pendiente: la revisión del 22-12 (trig_01DH9fYVmqjwHTJmMkCB5dS1) vigila las tareas antiguas apagadas; solo se puede cambiar desde su propia conversación.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
