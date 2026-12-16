@@ -124,5 +124,10 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 - Primera prueba real: de 33 tokens, 23 enlazan X (11 a cuenta propia), 15 web, 23 imagen, 0 Telegram, 0 boosts.
 - Si algún día hay API de X de pago: guardar `X_BEARER_TOKEN` como secreto del entorno; el código (XSocialSource) ya está.
 
+## Decisión: calidad antes que cantidad (16-12-2026)
+- El usuario prefiere menos tokens y mejor analizados. No se amplía el escáner (más páginas, boosts, trending) si eso puede empeorar el análisis.
+- Que un amigo monte su propio agente con las mismas fuentes apenas añade información (mismos tokens, se descartan por repetidos). Para que un amigo lo siga, basta con compartirle el panel desde *Share*.
+- Pendiente si algún día se suma alguien: actualizar oveja-negra con el código del 16-12 (arreglo de precios, ciclo.sh, sombra, social, panel) antes de que empiece.
+
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
