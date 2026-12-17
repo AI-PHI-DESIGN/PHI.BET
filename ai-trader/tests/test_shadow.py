@@ -87,3 +87,12 @@ def test_extra_data_parsed_and_used_only_when_enough_known():
     nb = sa.neighbors(ai_signals(narrative="x", lp_locked_pct=100, unique_buyers_h1=280, creator_pct=0.5),
                       T0 + timedelta(days=30))
     assert sum(n.memory.is_win for n in nb) == 8
+
+
+def test_shadow_does_not_rebuy_open_token():
+    sa = _agent()
+    sig = ai_signals(narrative="nombre nunca visto", lp_locked_pct=100)
+    assert sa.act(_cand(sig)).action is Action.PAPER_BUY
+    d = sa.act(_cand(sig))
+    assert d.action is Action.WATCH and any("ya hay una posición abierta" in r for r in d.reasons)
+    assert sa.journal.conn.execute("SELECT COUNT(*) FROM positions").fetchone()[0] == 1

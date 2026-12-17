@@ -73,3 +73,12 @@ def test_prices_flag_absurd_jumps_on_pairs_without_liquidity(monkeypatch):
     ref = {"GEN": 0.0000872, "OK0": 0.00006, "CCC": 0.00007}
     assert dx.DexscreenerSource().prices(["GEN", "OK0", "CCC"], ref) == {
         "GEN": None, "OK0": 0.00005, "CCC": 0.00008}
+
+
+def test_prices_flag_impossible_jumps_even_with_liquidity(monkeypatch):
+    # Caso real: GEN a +19.000.000 % en 1 h en un par CON liquidez.
+    pairs = [{"baseToken": {"address": "GEN"}, "priceUsd": "17.0", "liquidity": {"usd": 30000}},
+             {"baseToken": {"address": "UP"}, "priceUsd": "0.05", "liquidity": {"usd": 30000}}]
+    monkeypatch.setattr(dx, "http_json", lambda url, headers=None, timeout=10: pairs)
+    ref = {"GEN": 0.0000872, "UP": 0.0001}  # UP sube 500x: raro pero posible
+    assert dx.DexscreenerSource().prices(["GEN", "UP"], ref) == {"GEN": None, "UP": 0.05}

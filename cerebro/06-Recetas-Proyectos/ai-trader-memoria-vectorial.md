@@ -155,3 +155,12 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 
 ## Para repetirlo
 Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-Recetas-Proyectos/ai-trader-memoria-vectorial.md`".
+
+## Saltos de precio imposibles y recompras (17-12-2026)
+
+- **Problema 1:** Dexscreener a veces da precios absurdos también en pares CON liquidez (GEN +19.000.000 % en 1 h, FROGGER +3.000 millones %). La sombra cerró GEN como take-profit y su saldo pasó a 18,9 millones € (falso).
+- **Arreglo:** `DexscreenerSource.prices(..., max_jump=100, max_jump_liquid=1000)`: sin liquidez se rechaza un salto >100x y con liquidez >1000x (devuelve `None` = precio no fiable; `review` no cierra con él). Test: `test_prices_flag_impossible_jumps_even_with_liquidity`.
+- **Limpieza de datos (con copia previa de la BD):** borrar `memories` con `outcome_pct >= 99900`, pasar a `discarded` esas `observations`, y anular la posición falsa con `status='anulada'`, `pnl_eur=NULL` (el panel la muestra como "Anulada (precio imposible)" y no cuenta en métricas).
+- **Problema 2:** la sombra compraba el mismo token varias veces (MCU x3 → −300 €).
+- **Arreglo:** `ShadowAgent._limits_ok(today, address)` bloquea si ya hay posición abierta de la sombra en esa dirección → WATCH "ya hay una posición abierta en este token". Test: `test_shadow_does_not_rebuy_open_token`.
+- **Lección:** la protección de entrada solo actúa en cada revisión (30 min): si el token se hunde a 0 entre dos revisiones, se pierde todo igualmente.

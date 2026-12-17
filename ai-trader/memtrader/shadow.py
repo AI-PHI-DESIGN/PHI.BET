@@ -160,8 +160,11 @@ class ShadowAgent:
             action = Action.SKIP
         return Decision(c, action, score, nb, wins, len(nb) - wins, flags, reasons)
 
-    def _limits_ok(self, today: str) -> tuple[bool, str]:
+    def _limits_ok(self, today: str, address: str = "") -> tuple[bool, str]:
         q = lambda sql, *a: self.journal.conn.execute(sql, a).fetchone()[0]  # noqa: E731
+        if address and q("SELECT COUNT(*) FROM positions WHERE run_id=? AND status='open' AND address=?",
+                         RUN_ID, address):
+            return False, "ya hay una posición abierta en este token"
         if q("SELECT COUNT(*) FROM positions WHERE run_id=? AND status='open'", RUN_ID) >= self.s.max_open:
             return False, f"máx. {self.s.max_open} posiciones abiertas"
         if q("SELECT COUNT(*) FROM positions WHERE run_id=? AND substr(entry_time,1,10)=?", RUN_ID, today) >= self.s.max_per_day:
@@ -171,7 +174,7 @@ class ShadowAgent:
     def act(self, c: Candidate) -> Decision:
         dec = self.evaluate(c)
         if dec.action is Action.PAPER_BUY:
-            ok, why = self._limits_ok(c.observed_at.date().isoformat())
+            ok, why = self._limits_ok(c.observed_at.date().isoformat(), c.address)
             if ok:
                 dec.position_eur = round(self.cfg.risk.max_position_pct * self.cfg.general.bankroll_eur, 2)
             else:

@@ -58,14 +58,16 @@ class DexscreenerSource:
 
 
     def prices(self, addresses: list[str], ref: dict[str, float] | None = None,
-               max_jump: float = 100.0) -> dict[str, float | None]:
+               max_jump: float = 100.0, max_jump_liquid: float = 1000.0) -> dict[str, float | None]:
         """Precio actual (par más líquido) por dirección, para cerrar posiciones en papel.
 
         - Token que no aparece → no está en el resultado (`review` lo trata como desaparecido).
         - Se prefieren los pares con liquidez. Dexscreener da liquidez 0 a muchos pares de
           pumpswap: su precio suele ser correcto, pero a veces es absurdo (visto +150.000 % en
           30 min). Si solo hay pares sin liquidez y el precio se aleja más de `max_jump` veces
-          del de referencia (`ref`, el de entrada), se devuelve `None`: precio no fiable."""
+          del de referencia (`ref`, el de entrada), se devuelve `None`: precio no fiable.
+        - Aunque el par tenga liquidez, un salto de más de `max_jump_liquid` veces (1000x)
+          tampoco es creíble (visto GEN a +19.000.000 % en 1 h): también se devuelve `None`."""
         best: dict[str, tuple[float, float]] = {}
         for i in range(0, len(addresses), 30):
             for p in http_json(f"{self.BASE}/tokens/v1/{self.chain}/{','.join(addresses[i:i+30])}"):
@@ -77,7 +79,8 @@ class DexscreenerSource:
         out: dict[str, float | None] = {}
         for a, (price, liq) in best.items():
             r = (ref or {}).get(a, 0.0)
-            if liq <= 0 and r > 0 and price > 0 and not 1 / max_jump <= price / r <= max_jump:
+            lim = max_jump if liq <= 0 else max_jump_liquid
+            if r > 0 and price > 0 and not 1 / lim <= price / r <= lim:
                 out[a] = None
             else:
                 out[a] = price

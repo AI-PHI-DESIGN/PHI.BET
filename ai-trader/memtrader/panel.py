@@ -150,7 +150,7 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
                         "descartes": sum(1 for v in votos if v["vote"] == "pasa"),
                         "abiertas": sum(1 for v in compra if v["status"] == "pending"), "cerradas": len(cerr),
                         "ganadas": sum(1 for x in cerr if x > 0), "pnl_eur": round(sum(pos_eur * x / 100 for x in cerr), 2)})
-    sombra = [{"token": r["symbol"], "entrada": r["entry_time"][:16], "estado": "Abierta" if r["status"] == "open" else "Cerrada",
+    sombra = [{"token": r["symbol"], "entrada": r["entry_time"][:16], "estado": {"open": "Abierta", "anulada": "Anulada (precio imposible)"}.get(r["status"], "Cerrada"),
                "salida": (r["exit_time"] or "")[:16], "pnl_eur": round(r["pnl_eur"], 2) if r["pnl_eur"] is not None else None,
                "pnl_pct": round(r["pnl_pct"], 1) if r["pnl_pct"] is not None else None}
               for r in q("SELECT * FROM positions WHERE run_id='sombra' ORDER BY entry_time DESC LIMIT 100")]
