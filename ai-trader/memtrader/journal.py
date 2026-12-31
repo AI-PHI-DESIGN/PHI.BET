@@ -26,6 +26,7 @@ class Journal:
                 address TEXT PRIMARY KEY, symbol TEXT, vote TEXT, decision_time TEXT, vote_time TEXT);
             CREATE TABLE IF NOT EXISTS price_marks (
                 kind TEXT, ref_id INTEGER, t TEXT, price REAL);
+            CREATE INDEX IF NOT EXISTS idx_price_marks ON price_marks(kind, ref_id, t);
             CREATE TABLE IF NOT EXISTS positions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 run_id TEXT, decision_id INTEGER, symbol TEXT, size_eur REAL,

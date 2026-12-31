@@ -2,3 +2,5 @@
 data/*.db
 __pycache__/
 .pytest_cache/
+data/live/*.db
+data/live/*.tmp

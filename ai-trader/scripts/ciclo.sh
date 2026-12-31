@@ -12,6 +12,8 @@ RAMA=claude/gallant-shannon-s2hcnq
 PHI=$(cd "$(dirname "$0")/../.." && pwd)
 OVEJA=${OVEJA_DIR:-$(dirname "$PHI")/oveja-negra}
 DB=data/live/memtrader.db
+# En git se guarda comprimida (GitHub no acepta archivos de más de 100 MB); el .db es la copia de trabajo
+DBGZ=$DB.gz
 TMP=$(mktemp -d)
 FIRMA=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_019FwpA5iRCmSZF2f2vbBwwx'
 ERRORES=()
@@ -43,6 +45,11 @@ empujar() {
 cd "$PHI"
 git fetch -q origin "$RAMA" && git checkout -q "$RAMA" && git pull -q --ff-only origin "$RAMA" ||
   ERRORES+=("pull de phi.bet falló")
+# Descomprimir si no hay copia de trabajo o si la del repo es más nueva
+if [ -f "ai-trader/$DBGZ" ] && { [ ! -f "ai-trader/$DB" ] || [ "ai-trader/$DBGZ" -nt "ai-trader/$DB" ]; }; then
+  gzip -dc "ai-trader/$DBGZ" >"ai-trader/$DB.tmp" && mv "ai-trader/$DB.tmp" "ai-trader/$DB" ||
+    ERRORES+=("no se pudo descomprimir $DBGZ")
+fi
 
 # 2-3. review y scan (si una API falla del todo dos veces, se para sin commit)
 con_reintento review review || { ERRORES+=("review falló: $(tail -1 "$TMP/review.txt")"); }
@@ -78,10 +85,12 @@ mt metrics >"$TMP/metrics.txt" 2>&1
 PANEL=${PANEL_OUT:-/tmp/oveja-panel.json}
 mt panel --out "$PANEL" >/dev/null 2>&1 || ERRORES+=("no se pudo generar el panel")
 
-# 6. Guardar la memoria en phi.bet
-if [ -n "$(git status --porcelain "ai-trader/$DB")" ]; then
-  git add "ai-trader/$DB" && git commit -q -m "Actualizar memoria real (escaneo programado)$FIRMA" &&
-    { empujar "$PHI" "$RAMA" "ai-trader/$DB" || ERRORES+=("push a phi.bet falló: $(tail -1 "$TMP/push.txt")"); }
+# 6. Guardar la memoria en phi.bet (comprimida; -n para que el .gz no cambie si la BD no cambia)
+gzip -9 -n -c "ai-trader/$DB" >"ai-trader/$DBGZ.tmp" && mv "ai-trader/$DBGZ.tmp" "ai-trader/$DBGZ" ||
+  ERRORES+=("no se pudo comprimir la BD")
+if [ -n "$(git status --porcelain "ai-trader/$DBGZ")" ]; then
+  git add "ai-trader/$DBGZ" && git commit -q -m "Actualizar memoria real (escaneo programado)$FIRMA" &&
+    { empujar "$PHI" "$RAMA" "ai-trader/$DBGZ" || ERRORES+=("push a phi.bet falló: $(tail -1 "$TMP/push.txt")"); }
 fi
 
 # 7. Resumen

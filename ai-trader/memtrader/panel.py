@@ -65,8 +65,9 @@ def build_panel(conn: sqlite3.Connection, bankroll: float) -> dict:
 
     # Abiertas: observaciones pendientes y posiciones en papel, con su última marca de precio
     last = {(r["kind"], r["ref_id"]): r["price"] for r in
-            q("SELECT kind, ref_id, price FROM price_marks pm WHERE t = "
-              "(SELECT MAX(t) FROM price_marks WHERE kind=pm.kind AND ref_id=pm.ref_id)")}
+            q("SELECT pm.kind, pm.ref_id, pm.price FROM price_marks pm JOIN "
+              "(SELECT kind, ref_id, MAX(t) AS mt FROM price_marks GROUP BY kind, ref_id) u "
+              "ON pm.kind = u.kind AND pm.ref_id = u.ref_id AND pm.t = u.mt")}
     abiertas = []
     for kind, tipo, sql in (
             ("pos", "Papel", "SELECT id, symbol, entry_time AS t, entry_price AS p, run_id FROM positions "
