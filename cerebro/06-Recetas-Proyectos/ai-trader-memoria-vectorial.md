@@ -43,7 +43,7 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 
 ## Tarea programada (15-12-2026)
 - Tarea "AI trader: escaneo y revisión en papel": cada 4 h, en el entorno `phi.bet`, con una sesión nueva en cada ejecución.
-- Pasos: `review --hold-hours 24` → `scan --limit 30` → `metrics` sobre `ai-trader/data/live/memtrader.db`, y después commit + push del .db a la rama del proyecto.
+- Pasos: `review --hold-hours 24` → `scan --limit 30` → `metrics` sobre `ai-trader/data/live/memtrader.db`, y después commit + push de la copia comprimida `memtrader.db.gz` a la rama del proyecto.
 - La BD se guarda en git porque el contenedor se borra entre sesiones. No usa conectores. Nunca `seed`.
 - Gestión: https://claude.ai/code/routines/trig_01FRrJfQhwadyGBh7sBZUU5A
 
@@ -105,7 +105,7 @@ Mapas: [[inversiones]] · [[aprendizajes]]
 ## Panel en vivo (16-12-2026)
 - Panel «Oveja Negra en vivo» (artifact de tipo Data/Dashboard): https://claude.ai/artifact/8ZTQvM5ie1zjAXjZisHwxC
 - Muestra: titular del último escaneo, recuerdos reales, % ganadores, tokens en observación, posiciones en papel, resultado en papel, «lo que se mueve ahora» (variación de cada token abierto), últimas decisiones con su motivo, crecimiento de la memoria, filtros que más descartan (24 h) y últimos resultados.
-- Datos: `memtrader panel --out f.json` (memtrader/panel.py, solo lee la BD) genera un JSON con 6 partes. `ciclo.sh` lo deja en /tmp/oveja-panel.json.
+- Datos: `memtrader panel --out f.json` (memtrader/panel.py, solo lee la BD) genera un JSON con 6 partes. `ciclo.sh` lo deja en `ai-trader/data/live/panel.json` (no en /tmp: la herramienta que sube archivos al artifact solo lee dentro del proyecto).
 - Cómo se actualiza: la tarea de cada 30 min sube el JSON como asset del artifact, cambia la `source.url` de los 6 datasets con un batch de ArtifactData y borra el asset anterior. La página lee el archivo con un `dash.loader` por dataset.
 - «En vivo» = cada 30 min. El panel está siempre disponible, pero no puede pedir precios por su cuenta (los artifacts no llaman a APIs externas). Para precios al segundo haría falta un servidor propio (p. ej. un VPS o Fly.io con un websocket).
 - Descubrimiento: el agente no compra porque ningún candidato tiene ≥3 recuerdos con similitud ≥0,80. Es el siguiente punto del diseño del agente.
@@ -164,3 +164,12 @@ Pídele a Claude: "Haz un AI trader con memoria vectorial siguiendo `cerebro/06-
 - **Problema 2:** la sombra compraba el mismo token varias veces (MCU x3 → −300 €).
 - **Arreglo:** `ShadowAgent._limits_ok(today, address)` bloquea si ya hay posición abierta de la sombra en esa dirección → WATCH "ya hay una posición abierta en este token". Test: `test_shadow_does_not_rebuy_open_token`.
 - **Lección:** la protección de entrada solo actúa en cada revisión (30 min): si el token se hunde a 0 entre dos revisiones, se pierde todo igualmente.
+
+## Lección: base de datos demasiado grande y panel colgado (31-12-2026)
+
+- **Síntoma 1:** GitHub rechaza el push (GH001) cuando `memtrader.db` pasa de 100 MB. Reintentar no sirve.
+- **Arreglo:** en git solo va `ai-trader/data/live/memtrader.db.gz` (gzip -9 -n; ~17 MB con 130 MB sin comprimir). El `.db` queda como copia de trabajo, ignorado en `.gitignore`. `ciclo.sh` lo descomprime al empezar si falta o si el `.gz` es más nuevo, y lo comprime antes del commit.
+- Si ya hay commits locales con el `.db` grande: copia de seguridad, `git reset --soft origin/<rama>`, `git rm --cached -f` del `.db`, añadir el `.gz` y hacer un solo commit (solo si esos commits nunca se subieron).
+- **Síntoma 2:** `memtrader panel` se quedaba colgado más de 20 min. Causa: subconsulta correlacionada sobre `price_marks` sin índice (O(n²) con ~100k filas).
+- **Arreglo:** índice `idx_price_marks(kind, ref_id, t)` (se crea solo al abrir la BD, en `journal.py`) y la consulta de «última marca» con `GROUP BY` + `JOIN` en `panel.py`. Ahora tarda menos de 1 s.
+- Regla: cualquier tabla que crezca cada ciclo y se consulte por (tipo, id) necesita su índice desde el principio.

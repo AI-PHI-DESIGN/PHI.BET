@@ -82,7 +82,7 @@ fi
 VOTOS=${VOTOS_DIR:-/tmp/oveja-votos}
 if [ -d "$VOTOS" ]; then mt import-votes "$VOTOS" >"$TMP/votos.txt" 2>&1 || ERRORES+=("no se pudieron importar los votos"); fi
 mt metrics >"$TMP/metrics.txt" 2>&1
-PANEL=${PANEL_OUT:-/tmp/oveja-panel.json}
+PANEL=${PANEL_OUT:-$PHI/ai-trader/data/live/panel.json}
 mt panel --out "$PANEL" >/dev/null 2>&1 || ERRORES+=("no se pudo generar el panel")
 
 # 6. Guardar la memoria en phi.bet (comprimida; -n para que el .gz no cambie si la BD no cambia)
