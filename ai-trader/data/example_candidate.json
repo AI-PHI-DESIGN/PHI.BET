@@ -1,0 +1,12 @@
+{
+  "symbol": "AGENTX",
+  "observed_at": "2026-07-01T12:00:00",
+  "price_usd": 0.012,
+  "signals": {
+    "narrative": "ai agents",
+    "social_text": "open source agent devs shipping github",
+    "liquidity_usd": 210000, "volume_24h_usd": 900000, "holders": 2400,
+    "top10_holder_pct": 24, "social_mentions_24h": 1300, "sentiment": 0.6,
+    "founder_active_on_x": true, "dev_sold_pct": 0, "age_hours": 30
+  }
+}

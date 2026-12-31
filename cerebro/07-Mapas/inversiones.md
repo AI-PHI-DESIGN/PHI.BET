@@ -10,3 +10,4 @@ Todas las inversiones (acciones, ETFs, fondos, cripto, ahorro, inmuebles, otros)
 - [[resumen]]
 
 Relacionado: [[finanzas]] · [[INDICE]]
+- [[ai-trader-memoria-vectorial]]
